@@ -3,1590 +3,255 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>六角格視線規則驗證器 (Line of Sight Checker)</title>
+  <title>GundamAssemble輔助工具</title>
   <style>
     :root {
-      --bg: #111317;
-      --card: #191d24;
-      --border: #2c3340;
-      --fg: #eef2f6;
-      --muted: #9aa4b2;
-      --accent: #252c38;
-      --primary: #2563eb;
-      --primary-fg: #ffffff;
+      --bg-page: #121418;
+      --bg-card: #1c2026;
+      --bg-card-hover: #232832;
+      --border: #2d333d;
+      --border-hover: #4a5568;
+      --text-primary: #f3f5f8;
+      --text-secondary: #a7b0be;
+      --text-muted: #6e7785;
+      --accent-blue: #2f7cf6;
+      --accent-cyan: #00b4f0;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
       touch-action: manipulation;
     }
+
     body {
-      background: var(--bg);
-      color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      font-size: 14px;
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 36px;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(47, 124, 246, 0.12), transparent 42%),
+        radial-gradient(circle at 80% 85%, rgba(0, 180, 240, 0.10), transparent 42%);
     }
-    button, select, #boardSvg, .hex-hit { touch-action: manipulation; }
+
     .container {
-      max-width: 1380px;
       width: 100%;
-      margin: 0 auto;
-      padding: 8px 10px;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      overflow-x: hidden;
+      gap: 20px;
     }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-      min-width: 0;
+
+    .hero {
+      text-align: center;
+      padding: 8px 4px 4px;
     }
-    .header-left {
-      display: flex;
+
+    .hero-badge {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      min-width: 0;
-      flex: 1;
-    }
-    select#mapSelect {
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--fg);
-      min-width: 0;
-      max-width: 220px;
-      cursor: pointer;
-    }
-    .pill {
       font-size: 12px;
       font-weight: 600;
-      padding: 2px 8px;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      background: rgba(0, 180, 240, 0.10);
+      border: 1px solid rgba(0, 180, 240, 0.28);
       border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 5vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .tool-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .tool-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      background: var(--card);
-      white-space: nowrap;
+      background: var(--bg-card);
+      color: inherit;
+      text-decoration: none;
+      transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tool-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    }
+
+    .tool-card:active {
+      transform: translateY(0);
+    }
+
+    .tool-card:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
+
+    .tool-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
+
+    .tool-icon.los {
+      background: linear-gradient(135deg, rgba(47, 124, 246, 0.24), rgba(0, 180, 240, 0.16));
+      border: 1px solid rgba(0, 180, 240, 0.35);
+      color: #60a5fa;
     }
-    button {
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--fg);
-      cursor: pointer;
-      transition: background 120ms ease, border-color 120ms ease;
-      white-space: nowrap;
+
+    .tool-icon.upgrade {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(245, 158, 11, 0.16));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
     }
-    button:hover { background: var(--accent); }
-    button[data-active="true"] {
-      background: var(--primary);
-      color: var(--primary-fg);
-      border-color: var(--primary);
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
+
+    .tool-body {
+      flex: 1;
       min-width: 0;
-      overflow: hidden;
     }
-    .card-pad { padding: 12px; }
-    .hidden { display: none !important; }
-    .adv-panel {
+
+    .tool-title-row {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 8px;
-      font-size: 12px;
-      padding: 10px;
-    }
-    .adv-row {
-      display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
     }
-    .adv-row + .adv-row {
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+
+    .tool-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
     }
-    .label-muted { font-size: 12px; color: var(--muted); font-weight: 500; }
-    label.chk {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-    label.chk input { accent-color: var(--primary); }
-    .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 360px;
-      gap: 10px;
-      align-items: start;
-      min-width: 0;
-    }
-    @media (max-width: 1024px) {
-      .main-grid { grid-template-columns: minmax(0, 1fr); }
-    }
-    .quick-bar {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
-      margin-bottom: 6px;
-      min-width: 0;
-    }
-    .quick-bar button {
-      padding: 6px 2px;
+
+    .tool-tag {
       font-size: 12px;
       font-weight: 600;
-      text-align: center;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
     }
-    .board-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 6px;
-      font-size: 12px;
-      color: var(--muted);
-      padding: 0 2px;
-      min-width: 0;
+
+    .tool-desc {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
     }
-    .legend {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+
+    .tool-arrow {
+      font-size: 20px;
+      color: var(--text-muted);
+      transition: transform 140ms ease, color 140ms ease;
       flex-shrink: 0;
     }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+
+    .tool-card:hover .tool-arrow {
+      transform: translateX(3px);
+      color: var(--text-primary);
     }
-    .swatch {
-      width: 12px;
-      height: 12px;
-      border-radius: 2px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-weight: 700;
-      border: 1px solid transparent;
-    }
-    .svg-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      min-width: 0;
-    }
-    #boardSvg {
-      width: 100%;
-      max-width: 740px;
-      height: auto;
-      user-select: none;
-      display: block;
-    }
-    .hex-hit {
-      fill: transparent;
-      cursor: pointer;
-      transition: fill 100ms ease;
-    }
-    .hex-hit:hover { fill: rgba(255, 255, 255, 0.16); }
-    @keyframes pulseRing {
-      0%, 100% { stroke-opacity: 1; }
-      50% { stroke-opacity: 0.45; }
-    }
-    .pulse-ring { animation: pulseRing 1.6s ease-in-out infinite; }
-    .mobile-strip {
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
       margin-top: 6px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 6px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .truncate {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    aside {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0 0 8px;
-    }
-    .section-title h2 { margin: 0; font-size: 14px; font-weight: 700; }
-    .tag {
-      font-size: 12px;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: var(--accent);
-      color: var(--muted);
-    }
-    .verdict-banner {
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 10px;
-      text-align: center;
-      margin-bottom: 8px;
-    }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      text-align: center;
-      margin-bottom: 8px;
-    }
-    .stat-box {
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 6px 4px;
-    }
-    .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-val {
-      font-size: 14px;
-      font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      margin-top: 2px;
-    }
-    .elev-box {
-      font-size: 12px;
-      color: var(--muted);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-    .path-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 12px;
-    }
-    .path-item {
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      padding: 8px 10px;
-    }
-    .path-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-    .cand-row {
-      padding-left: 8px;
-      border-left: 2px solid var(--border);
-      margin-top: 4px;
-    }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    ul.rules-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 12px;
-    }
-    ul.rules-list li {
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: var(--accent);
-      padding: 1px 4px;
-      border-radius: 3px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="header-left">
-        <select id="mapSelect" aria-label="選擇地圖"></select>
-        <span id="topVerdictPill" class="pill">請選攻防</span>
-      </div>
-      <button id="btnToggleAdvanced" type="button" aria-expanded="false">⚙️ 進階 ▾</button>
+  <main class="container">
+    <header class="hero">
+      <div class="hero-badge">GUNDAM ASSEMBLE · TOOLKIT</div>
+      <h1>GundamAssemble輔助工具</h1>
+      <p>請選擇要使用的對戰輔助功能</p>
     </header>
 
-    <!-- Collapsible Advanced Options (Hidden by default) -->
-    <section id="advancedPanel" class="card adv-panel hidden">
-      <div class="adv-row">
-        <div class="btn-row" role="group" aria-label="進階點擊模式">
-          <span class="label-muted">進階模式：</span>
-          <button class="mode-btn" data-mode="quick" data-active="false">⚡ 快速配對 (A→T)</button>
-          <button class="mode-btn" data-mode="structure" data-active="false">🏰 放/刪敵方建築</button>
-          <button class="mode-btn" data-mode="elev" data-active="false">⛰️ 調整高度 (0/1/2)</button>
+    <section class="tool-list" aria-label="輔助工具選單">
+      <a class="tool-card" href="./los.html">
+        <div class="tool-icon los" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"></polygon>
+            <line x1="6.5" y1="15.5" x2="17.5" y2="8.5"></line>
+            <circle cx="6.5" cy="15.5" r="1.8" fill="currentColor"></circle>
+            <circle cx="17.5" cy="8.5" r="1.8" fill="currentColor"></circle>
+          </svg>
         </div>
-        <div class="btn-row">
-          <label class="chk"><input id="chkCoords" type="checkbox" checked /><span>座標</span></label>
-          <label class="chk"><input id="chkIcons" type="checkbox" /><span>地圖標記</span></label>
-          <button id="btnSwap" type="button">⇄ 互換攻防</button>
-          <button id="btnHeatmap" type="button">👁️ 全圖可視：關</button>
-          <button id="btnClearAT" type="button">僅清攻防</button>
+        <div class="tool-body">
+          <div class="tool-title-row">
+            <h2 class="tool-title">視線模擬器</h2>
+            <span class="tool-tag">Line of Sight</span>
+          </div>
+          <p class="tool-desc">六角格視線規則驗證工具（Page 20），支援沉睡的利維坦（ST01-1）、蔚藍之牙（ST01-2）、星一號作戰（DX01-1）地圖。</p>
         </div>
-      </div>
+        <span class="tool-arrow" aria-hidden="true">›</span>
+      </a>
 
-      <div class="adv-row">
-        <div class="btn-row">
-          <span class="label-muted">攻擊方陣營（自動判定敵建築）：</span>
-          <button class="faction-btn" data-faction="none" data-active="true">僅地形/手動</button>
-          <button class="faction-btn" data-faction="red" data-active="false">🔴 紅方攻擊</button>
-          <button class="faction-btn" data-faction="blue" data-active="false">🔵 藍方攻擊</button>
-          <label class="chk"><input id="chkBaseBlocks" type="checkbox" checked /><span>敵方基地</span></label>
-          <label class="chk"><input id="chkGarrisonBlocks" type="checkbox" checked /><span>敵方據點</span></label>
+      <a class="tool-card" href="./upgrade.html">
+        <div class="tool-icon upgrade" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 22 20 2 20 12 3"></polygon>
+            <path d="M9.8 12.2a2.2 2.2 0 1 1 3.4 1.8c-.7.5-1.2 1-1.2 1.8"></path>
+            <circle cx="12" cy="17.6" r="0.8" fill="currentColor" stroke="none"></circle>
+          </svg>
         </div>
-      </div>
-
-      <div class="adv-row">
-        <div class="btn-row">
-          <span class="label-muted">規則範例：</span>
-          <button class="preset-btn" data-preset="adjacent">相鄰豁免</button>
-          <button class="preset-btn" data-preset="high_blocks_low">同高被高地擋</button>
-          <button class="preset-btn" data-preset="over_mid">高打低越中層</button>
-          <button class="preset-btn" data-preset="cliff_block">高打低同高擋</button>
-          <button class="preset-btn" data-preset="boundary">交界二選一</button>
-          <button class="preset-btn" data-preset="enemy_same">防方友軍擋</button>
+        <div class="tool-body">
+          <div class="tool-title-row">
+            <h2 class="tool-title">升級抽取器</h2>
+            <span class="tool-tag">Upgrade Tokens</span>
+          </div>
+          <p class="tool-desc">升級指示物隨機抽取器，不放回實體袋抽樣並自動儲存抽取紀錄。</p>
         </div>
-      </div>
+        <span class="tool-arrow" aria-hidden="true">›</span>
+      </a>
     </section>
 
-    <main class="main-grid">
-      <section class="card">
-        <div class="quick-bar" role="group" aria-label="快速設定按鈕">
-          <button class="mode-btn" data-mode="attacker" data-active="true" title="快捷鍵 1">攻方</button>
-          <button class="mode-btn" data-mode="defender" data-active="false" title="快捷鍵 2">防方</button>
-          <button class="mode-btn" data-mode="ally" data-active="false" title="快捷鍵 3">攻方友軍</button>
-          <button class="mode-btn" data-mode="enemy" data-active="false" title="快捷鍵 4">防方友軍</button>
-          <button id="btnResetAll" type="button">重置</button>
-        </div>
-
-        <div class="board-header">
-          <div class="legend">
-            <span class="legend-item"><span id="swatchH0" class="swatch"></span>H0</span>
-            <span class="legend-item"><span id="swatchH1" class="swatch" style="font-size:9px;">▲</span>H1</span>
-            <span class="legend-item"><span id="swatchH2" class="swatch" style="font-size:7px;">▲▲</span>H2</span>
-          </div>
-          <span id="hoverInfo" class="mono truncate" style="text-align:right;">點選六角格設定</span>
-        </div>
-
-        <div class="svg-wrap">
-          <svg id="boardSvg" viewBox="0 0 920 970" oncontextmenu="return false;"></svg>
-        </div>
-
-        <div id="mobileVerdictStrip" class="mobile-strip">
-          <span id="mobileVerdictText" class="truncate" style="font-weight:700;flex:1;">請先點選攻方 (A) 與防方 (T)</span>
-          <span id="mobileVerdictMeta" class="mono" style="color:var(--muted);white-space:nowrap;flex-shrink:0;">A:— T:—</span>
-        </div>
-      </section>
-
-      <aside>
-        <section class="card card-pad">
-          <div class="section-title">
-            <h2>視線判定結果</h2>
-            <span id="previewTag" class="tag hidden">即時預覽中</span>
-          </div>
-          <div id="verdictBanner" class="verdict-banner">
-            <div style="font-size:14px;font-weight:700;">請在地圖上點選攻方 (A) 與防方 (T)</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">點擊上方按鈕切換操作對象</div>
-          </div>
-          <div class="stats-grid">
-            <div class="stat-box">
-              <div class="stat-label">距離 Range</div>
-              <div id="statRange" class="stat-val">—</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">攻方 A</div>
-              <div id="statA" class="stat-val" style="font-size:13px;">—</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">防方 T</div>
-              <div id="statT" class="stat-val" style="font-size:13px;">—</div>
-            </div>
-          </div>
-          <div id="elevRelation" class="elev-box">尚未選定目標</div>
-        </section>
-
-        <section class="card card-pad">
-          <div class="section-title">
-            <h2>連線經過的六角格</h2>
-            <span id="segCount" class="label-muted mono">0 段</span>
-          </div>
-          <div id="pathList" class="path-list">
-            <p style="margin:0;color:var(--muted);">設定攻方與防方後，此處會逐格列出中心連線經過的地形、高度、友軍與阻擋原因。</p>
-          </div>
-        </section>
-
-        <section class="card card-pad">
-          <div class="section-title"><h2>視線規則對照 (Page 20)</h2></div>
-          <ul class="rules-list">
-            <li id="rule-adj" class="rule-item"><b>距離 1（相鄰）：</b>不適用視線規則，直接暢通。</li>
-            <li id="rule-1" class="rule-item"><b>規則 1（地形較高）：</b>經過比攻防雙方都高的地形（<code>H &gt; max(A, T)</code>）→ <b>阻擋</b>。</li>
-            <li id="rule-2" class="rule-item"><b>規則 2（同高敵方單位）：</b>攻防同高時，經過同高度的其他防方友軍（<code>H = A = T</code>）→ <b>阻擋</b>。（攻方友軍不阻擋）</li>
-            <li id="rule-3" class="rule-item"><b>規則 3（同高敵方建築）：</b>攻防同高時，經過同高度的敵方建築如基地（<code>H = A = T</code>）→ <b>阻擋</b>。</li>
-            <li id="rule-4" class="rule-item"><b>規則 4（攻防高低差）：</b>攻防不同高度時，經過與<b>較高一方同高</b>（<code>H = max(A, T)</code>）的地形、防方友軍或敵方建築 → <b>阻擋</b>。</li>
-            <li id="rule-split" class="rule-item"><b>兩格交界線：</b>中心連線剛好沿兩格交界線通過時，由<b>行動方（攻方）選擇其中一格</b>判定（任一格暢通即通過）。</li>
-          </ul>
-        </section>
-      </aside>
-    </main>
-  </div>
-
-  <script>
-    const COL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    function getCols() { return getCurrentMap().cols; }
-    function rowsInCol(col) { const m = getCurrentMap(); return col % 2 === 0 ? m.evenRows : m.oddRows; }
-    function isOnBoard(col, row) { return col >= 0 && col < getCols() && row >= 0 && row < rowsInCol(col); }
-    function hexKey(col, row) { return col + ',' + row; }
-    function parseKey(k) { const [c, r] = k.split(',').map(Number); return { col: c, row: r }; }
-    function hexLabel(col, row) { return COL_LETTERS[col] + (row + 1); }
-
-    const MAPS = [
-      {
-        id: 'ST01-1',
-        name: '沉睡的利維坦（ST01-1）',
-        cols: 15, evenRows: 14, oddRows: 13,
-        theme: {
-          boardBg: '#3c2520', boardStroke: '#7c5c50',
-          h0Fill: '#8d6253', h0Stroke: '#b59283',
-          h1Fill: '#592e1b', h1Stroke: '#d6ab5c', h1Inner: '#9c783c',
-          h2Fill: '#24120d', h2Stroke: '#d6ab5c', h2Inner: '#8f6b32',
-          waterFill: '#2e74b5', waterStroke: '#6cb0e8',
-          coordH0: '#f5ebe6', coordHigh: '#f3e3c9',
-        },
-        elev2: [[6,6],[6,7],[7,5],[7,6],[7,7],[8,6],[8,7]],
-        elev1: [
-          [1,2],[1,3],[2,8],[2,9],[3,3],[3,6],[3,10],[4,3],[4,6],[4,7],[4,10],
-          [5,5],[5,6],[5,7],[6,3],[6,5],[6,8],[7,0],[7,4],[7,8],[7,12],
-          [8,5],[8,8],[8,10],[9,5],[9,6],[9,7],[10,3],[10,6],[10,7],[10,10],
-          [11,2],[11,6],[11,9],[12,4],[12,5],[13,9],[13,10]
-        ],
-        water: [],
-        features: {
-          '7,0':  { type: 'base', team: 'red', label: '紅基地' },
-          '7,12': { type: 'base', team: 'blue', label: '藍基地' },
-          '0,3':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '2,9':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '3,6':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '8,5':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '8,10': { type: 'garrison', team: 'red', label: '紅據點' },
-          '11,9': { type: 'garrison', team: 'red', label: '紅據點' },
-          '13,2': { type: 'garrison', team: 'red', label: '紅據點' },
-          '14,10':{ type: 'garrison', team: 'blue', label: '藍據點' },
-          '12,4': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '11,6': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '6,8':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '6,3':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '3,3':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '1,10': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '0,7':  { type: 'upgrade', label: '升級' },
-          '1,2':  { type: 'upgrade', label: '升級' },
-          '3,10': { type: 'upgrade', label: '升級' },
-          '4,4':  { type: 'upgrade', label: '升級' },
-          '7,6':  { type: 'upgrade', label: '升級' },
-          '10,9': { type: 'upgrade', label: '升級' },
-          '11,2': { type: 'upgrade', label: '升級' },
-          '13,10':{ type: 'upgrade', label: '升級' },
-          '14,6': { type: 'upgrade', label: '升級' },
-          '8,8':  { type: 'objective', num: '1', label: '中立目標 1' },
-          '6,5':  { type: 'objective', num: '2', label: '中立目標 2' },
-          '1,6':  { type: 'objective', num: '3', label: '中立目標 3' },
-          '13,6': { type: 'objective', num: '4', label: '中立目標 4' },
-          '2,8':  { type: 'energy', label: '能量' },
-          '12,5': { type: 'energy', label: '能量' },
-        },
-        presets: {
-          adjacent:        { a: '7,4', t: '7,5' },
-          high_blocks_low: { a: '3,2', t: '5,3' },
-          over_mid:        { a: '7,5', t: '7,2' },
-          cliff_block:     { a: '7,6', t: '7,3' },
-          boundary:        { a: '6,4', t: '8,4' },
-          enemy_same:      { a: '5,5', t: '7,4', enemies: ['6,5'] },
-        }
-      },
-      {
-        id: 'ST01-2',
-        name: '蔚藍之牙（ST01-2）',
-        cols: 15, evenRows: 14, oddRows: 13,
-        theme: {
-          boardBg: '#1b2b1e', boardStroke: '#547359',
-          h0Fill: '#416346', h0Stroke: '#6d9170',
-          h1Fill: '#1b4725', h1Stroke: '#88cc8a', h1Inner: '#4e9154',
-          h2Fill: '#0e2915', h2Stroke: '#c4eb98', h2Inner: '#63a86a',
-          waterFill: '#2f78ba', waterStroke: '#73b8f0',
-          coordH0: '#edf6ee', coordHigh: '#e4f7dc',
-        },
-        elev2: [[2,6],[12,7]],
-        elev1: [
-          [0,5],[0,6],[0,8],[0,9],[2,1],[2,7],[2,10],[3,4],[3,9],[3,10],
-          [4,4],[4,10],[5,0],[5,3],[6,0],[6,1],[7,0],[7,2],[7,10],[7,12],
-          [8,12],[8,13],[9,9],[9,12],[10,3],[10,9],[11,2],[11,3],[11,8],
-          [12,3],[12,6],[12,12],[14,4],[14,5],[14,7],[14,8]
-        ],
-        water: [
-          [3,5],[3,6],[3,7],[3,8],[4,6],[4,7],[4,8],[4,9],[5,6],[5,7],[5,8],[5,9],
-          [6,3],[6,4],[6,5],[6,6],[6,7],[6,8],[6,9],[6,10],[7,3],[7,4],[7,8],[7,9],
-          [8,3],[8,4],[8,5],[8,6],[8,7],[8,8],[8,9],[8,10],[9,3],[9,4],[9,5],[9,6],
-          [10,4],[10,5],[10,6],[10,7],[11,4],[11,5],[11,6],[11,7]
-        ],
-        features: {
-          '14,0': { type: 'base', team: 'red', label: '紅基地' },
-          '0,13': { type: 'base', team: 'blue', label: '藍基地' },
-          '0,5':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '2,6':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '3,10': { type: 'garrison', team: 'red', label: '紅據點' },
-          '7,0':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '7,5':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '9,12': { type: 'garrison', team: 'red', label: '紅據點' },
-          '12,5': { type: 'garrison', team: 'red', label: '紅據點' },
-          '12,10':{ type: 'garrison', team: 'red', label: '紅據點' },
-          '14,8': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '12,7': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '11,2': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '7,12': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '7,7':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '5,0':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '2,8':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '2,3':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '0,9':  { type: 'upgrade', label: '升級' },
-          '2,1':  { type: 'upgrade', label: '升級' },
-          '5,5':  { type: 'upgrade', label: '升級' },
-          '7,2':  { type: 'upgrade', label: '升級' },
-          '7,6':  { type: 'upgrade', label: '升級' },
-          '7,10': { type: 'upgrade', label: '升級' },
-          '9,7':  { type: 'upgrade', label: '升級' },
-          '12,12':{ type: 'upgrade', label: '升級' },
-          '14,4': { type: 'upgrade', label: '升級' },
-          '4,4':  { type: 'objective', num: '1', label: '中立目標 1' },
-          '8,5':  { type: 'objective', num: '2', label: '中立目標 2' },
-          '6,8':  { type: 'objective', num: '3', label: '中立目標 3' },
-          '10,9': { type: 'objective', num: '4', label: '中立目標 4' },
-          '2,7':  { type: 'energy', label: '能量' },
-          '12,6': { type: 'energy', label: '能量' },
-        },
-        presets: {
-          adjacent:        { a: '2,6', t: '2,7' },
-          high_blocks_low: { a: '1,6', t: '3,5' },
-          over_mid:        { a: '2,6', t: '2,9' },
-          cliff_block:     { a: '6,0', t: '6,2' },
-          boundary:        { a: '4,3', t: '6,3' },
-          enemy_same:      { a: '6,6', t: '8,5', enemies: ['7,5'] },
-        }
-      },
-      {
-        id: 'DX01-1',
-        name: '星一號作戰（DX01-1）',
-        cols: 19, evenRows: 18, oddRows: 17,
-        theme: {
-          boardBg: '#1c2126', boardStroke: '#576470',
-          h0Fill: '#3b4248', h0Stroke: '#636e78',
-          h1Fill: '#5a4630', h1Stroke: '#c9a66b', h1Inner: '#8f7245',
-          h2Fill: '#2c231c', h2Stroke: '#e2c07d', h2Inner: '#9e8048',
-          waterFill: '#2f5d4e', waterStroke: '#56b58f',
-          coordH0: '#e7eef2', coordHigh: '#f5e7cb',
-        },
-        elev2: [[7,4],[8,4],[8,5],[9,3],[9,4],[9,5],[10,4],[10,5],[11,4]],
-        elev1: [
-          [2,7],[3,11],[4,12],[8,15],[9,16],[10,16],[12,12],[17,8],
-          [5,4],[5,5],[6,4],[6,5],[6,6],[6,9],[7,3],[7,5],[7,6],[7,8],[7,9],
-          [8,3],[8,6],[8,7],[8,8],[8,10],[8,11],[9,2],[9,6],[9,7],[9,10],[9,11],[9,12],
-          [10,3],[10,6],[10,7],[10,8],[10,10],[10,11],[11,3],[11,5],[11,6],[11,8],[11,9],
-          [12,4],[12,5],[12,6],[12,9],[13,4],[13,5]
-        ],
-        water: [
-          [2,5],[2,6],[2,8],[3,3],[3,4],[3,5],[3,6],[3,7],[3,8],[3,9],[3,10],
-          [4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11],
-          [5,2],[5,3],[5,6],[5,7],[5,8],[5,9],[5,10],[5,11],[5,12],[5,13],[5,14],
-          [6,2],[6,3],[6,7],[6,8],[6,10],[6,11],[6,12],[6,13],[6,14],[6,15],
-          [7,1],[7,2],[7,7],[7,10],[7,11],[7,12],[7,13],[7,14],[7,15],
-          [8,1],[8,2],[8,9],[8,12],[8,13],[8,14],[8,16],
-          [9,0],[9,1],[9,8],[9,9],[9,13],[9,14],[9,15],
-          [10,1],[10,2],[10,9],[10,12],[10,13],[10,14],[10,15],
-          [11,1],[11,2],[11,7],[11,10],[11,11],[11,12],[11,13],[11,14],[11,15],
-          [12,2],[12,3],[12,7],[12,8],[12,10],[12,11],[12,13],[12,14],[12,15],
-          [13,2],[13,3],[13,6],[13,7],[13,8],[13,9],[13,10],[13,11],[13,12],[13,13],[13,14],
-          [14,3],[14,4],[14,5],[14,6],[14,7],[14,8],[14,9],[14,10],[14,11],[14,12],[14,13],[14,14],
-          [15,3],[15,4],[15,5],[15,6],[15,7],[15,8],[15,9],[15,10],[15,11],[15,12],
-          [16,4],[16,5],[16,6],[16,7],[16,8],[16,9],[16,10]
-        ],
-        features: {
-          '0,17': { type: 'base', team: 'red', label: '紅母艦(姆賽)' },
-          '1,16': { type: 'base', team: 'red', label: '紅母艦(姆賽)' },
-          '2,16': { type: 'base', team: 'red', label: '紅母艦(姆賽)' },
-          '16,15':{ type: 'base', team: 'blue', label: '藍母艦(白色基地)' },
-          '17,15':{ type: 'base', team: 'blue', label: '藍母艦(白色基地)' },
-          '17,16':{ type: 'base', team: 'blue', label: '藍母艦(白色基地)' },
-          '18,15':{ type: 'base', team: 'blue', label: '藍母艦(白色基地)' },
-          '18,16':{ type: 'base', team: 'blue', label: '藍母艦(白色基地)' },
-          '3,5':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '3,7':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '4,13': { type: 'garrison', team: 'red', label: '紅據點' },
-          '7,4':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '8,8':  { type: 'garrison', team: 'red', label: '紅據點' },
-          '10,8': { type: 'garrison', team: 'red', label: '紅據點' },
-          '10,11':{ type: 'garrison', team: 'red', label: '紅據點' },
-          '11,15':{ type: 'garrison', team: 'red', label: '紅據點' },
-          '13,11':{ type: 'garrison', team: 'red', label: '紅據點' },
-          '17,7': { type: 'garrison', team: 'red', label: '紅據點' },
-          '2,8':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '2,11': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '7,15': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '8,6':  { type: 'garrison', team: 'blue', label: '藍據點' },
-          '8,11': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '10,6': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '11,4': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '14,9': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '16,11':{ type: 'garrison', team: 'blue', label: '藍據點' },
-          '18,7': { type: 'garrison', team: 'blue', label: '藍據點' },
-          '0,11': { type: 'upgrade', label: '升級' },
-          '5,5':  { type: 'upgrade', label: '升級' },
-          '7,7':  { type: 'upgrade', label: '升級' },
-          '7,10': { type: 'upgrade', label: '升級' },
-          '9,15': { type: 'upgrade', label: '升級' },
-          '11,7': { type: 'upgrade', label: '升級' },
-          '11,10':{ type: 'upgrade', label: '升級' },
-          '13,5': { type: 'upgrade', label: '升級' },
-          '18,10':{ type: 'upgrade', label: '升級' },
-          '9,4':  { type: 'objective', num: '1', label: '目標 1' },
-          '6,9':  { type: 'objective', num: '2', label: '目標 2' },
-          '12,9': { type: 'objective', num: '3', label: '目標 3' },
-          '9,13': { type: 'objective', num: '4', label: '目標 4' },
-          '17,5': { type: 'objective', num: '5', label: '目標 5' },
-          '9,3':  { type: 'energy', label: '能量' },
-          '9,9':  { type: 'energy', label: '能量' },
-          '7,16': { type: 'energy', label: '能量' },
-          '11,16':{ type: 'energy', label: '能量' },
-          '2,7':  { type: 'impassable', label: '不可通行地形' },
-          '3,11': { type: 'impassable', label: '不可通行地形' },
-          '4,12': { type: 'impassable', label: '不可通行地形' },
-          '8,15': { type: 'impassable', label: '不可通行地形' },
-          '9,16': { type: 'impassable', label: '不可通行地形' },
-          '10,16':{ type: 'impassable', label: '不可通行地形' },
-          '12,12':{ type: 'impassable', label: '不可通行地形' },
-          '17,8': { type: 'impassable', label: '不可通行地形' },
-          '9,7':  { type: 'command', label: '基西莉亞指揮所' },
-        },
-        presets: {
-          adjacent:        { a: '9,4', t: '9,5' },
-          high_blocks_low: { a: '8,13', t: '10,12' },
-          over_mid:        { a: '9,3', t: '9,0' },
-          cliff_block:     { a: '9,4', t: '9,1' },
-          boundary:        { a: '8,2', t: '10,2' },
-          enemy_same:      { a: '9,13', t: '9,15', enemies: ['9,14'] },
-        }
-      }
-    ];
-    const MAPS_BY_ID = new Map(MAPS.map(m => [m.id, m]));
-
-    const state = {
-      mapId: MAPS[0].id,
-      elevations: new Map(),
-      waterSet: new Set(),
-      attacker: null,
-      defender: null,
-      hoverHex: null,
-      mode: 'attacker',
-      faction: 'none',
-      baseBlocks: true,
-      garrisonBlocks: true,
-      allyUnits: new Set(),
-      enemyUnits: new Set(),
-      enemyStructures: new Set(),
-      showCoords: true,
-      showIcons: false,
-      showHeatmap: false,
-    };
-
-    function getCurrentMap() { return MAPS_BY_ID.get(state.mapId) || MAPS[0]; }
-
-    function updateLegendSwatches() {
-      const th = getCurrentMap().theme;
-      const s0 = document.getElementById('swatchH0');
-      const s1 = document.getElementById('swatchH1');
-      const s2 = document.getElementById('swatchH2');
-      s0.style.backgroundColor = th.h0Fill; s0.style.borderColor = th.h0Stroke;
-      s1.style.backgroundColor = th.h1Fill; s1.style.borderColor = th.h1Stroke;
-      s2.style.backgroundColor = th.h2Fill; s2.style.borderColor = th.h2Stroke;
-    }
-
-    function resetElevations() {
-      const m = getCurrentMap();
-      const cols = getCols();
-      state.elevations.clear();
-      state.waterSet.clear();
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rowsInCol(c); r++) state.elevations.set(hexKey(c, r), 0);
-      }
-      for (const [c, r] of m.elev1) state.elevations.set(hexKey(c, r), 1);
-      for (const [c, r] of m.elev2) state.elevations.set(hexKey(c, r), 2);
-      for (const [c, r] of (m.water || [])) state.waterSet.add(hexKey(c, r));
-      updateLegendSwatches();
-    }
-
-    function selectMap(mapId) {
-      if (!MAPS_BY_ID.has(mapId)) return;
-      state.mapId = mapId;
-      const sel = document.getElementById('mapSelect');
-      if (sel && sel.value !== mapId) sel.value = mapId;
-      resetElevations();
-      state.attacker = null;
-      state.defender = null;
-      state.hoverHex = null;
-      state.allyUnits.clear();
-      state.enemyUnits.clear();
-      state.enemyStructures.clear();
-      state.showHeatmap = false;
-      document.getElementById('btnHeatmap').textContent = '👁️ 全圖可視：關';
-      document.getElementById('btnHeatmap').style.borderColor = '';
-      initBoardLayers();
-      setFaction('none');
-      setMode('attacker');
-    }
-
-    function getElevation(col, row) { return state.elevations.get(hexKey(col, row)) ?? 0; }
-
-    function getEnemyStructureInfo(k) {
-      if (state.enemyStructures.has(k)) return { isEnemyStruct: true, label: '敵方建築(手動)' };
-      if (state.faction !== 'none') {
-        const feat = getCurrentMap().features[k];
-        if (feat && feat.team && feat.team !== state.faction) {
-          if (feat.type === 'base' && state.baseBlocks) return { isEnemyStruct: true, label: '敵方建築(' + feat.label + ')' };
-          if (feat.type === 'garrison' && state.garrisonBlocks) return { isEnemyStruct: true, label: '敵方建築(' + feat.label + ')' };
-        }
-      }
-      return { isEnemyStruct: false, label: '' };
-    }
-
-    function gcd(a, b) {
-      a = Math.abs(a); b = Math.abs(b);
-      while (b !== 0) { const t = a % b; a = b; b = t; }
-      return a || 1;
-    }
-    function frac(n, d = 1) {
-      if (d < 0) { n = -n; d = -d; }
-      const g = gcd(n, d);
-      return { n: n / g, d: d / g };
-    }
-    function offsetToCube(col, row) { const q = col, r = row - Math.floor(col / 2); return { q, r, s: -q - r }; }
-    function cubeToOffset(q, r) { return { col: q, row: r + Math.floor(q / 2) }; }
-    function hexDistance(a, b) {
-      const ca = offsetToCube(a.col, a.row), cb = offsetToCube(b.col, b.row);
-      return Math.max(Math.abs(ca.q - cb.q), Math.abs(ca.r - cb.r), Math.abs(ca.s - cb.s));
-    }
-
-    function traceLosSegments(a, b) {
-      const ca = offsetToCube(a.col, a.row), cb = offsetToCube(b.col, b.row);
-      const dq = cb.q - ca.q, dr = cb.r - ca.r, ds = cb.s - ca.s;
-      const tMap = new Map();
-      const addFrac = (f) => tMap.set(f.n + '/' + f.d, f);
-      addFrac(frac(0, 1)); addFrac(frac(1, 1));
-      for (const delta of [dq - dr, dr - ds, ds - dq]) {
-        const absD = Math.abs(delta);
-        for (let k = 1; k < absD; k++) addFrac(frac(k, absD));
-      }
-      const sortedT = Array.from(tMap.values()).sort((x, y) => x.n * y.d - y.n * x.d);
-      const segments = [];
-      let prevSig = '';
-      for (let i = 0; i < sortedT.length - 1; i++) {
-        const t1 = sortedT[i], t2 = sortedT[i + 1];
-        const tm = frac(t1.n * t2.d + t2.n * t1.d, 2 * t1.d * t2.d);
-        const D = tm.d;
-        const Qm = ca.q * D + tm.n * dq, Rm = ca.r * D + tm.n * dr, Sm = ca.s * D + tm.n * ds;
-        const rq = Math.round(Qm / D), rr = Math.round(Rm / D);
-        const rawHits = [];
-        for (let Q = rq - 2; Q <= rq + 2; Q++) {
-          for (let R = rr - 2; R <= rr + 2; R++) {
-            const S = -Q - R;
-            const uD = Qm - Q * D, vD = Rm - R * D, wD = Sm - S * D;
-            if (Math.abs(uD - vD) <= D && Math.abs(vD - wD) <= D && Math.abs(wD - uD) <= D) {
-              rawHits.push(cubeToOffset(Q, R));
-            }
-          }
-        }
-        rawHits.sort((h1, h2) => (h1.col - h2.col) || (h1.row - h2.row));
-        if (rawHits.length === 1) {
-          const h = rawHits[0];
-          if ((h.col === a.col && h.row === a.row) || (h.col === b.col && h.row === b.row)) continue;
-        }
-        const onBoardHits = rawHits.filter(h => isOnBoard(h.col, h.row));
-        if (onBoardHits.length === 0) continue;
-        const sig = onBoardHits.map(h => hexKey(h.col, h.row)).join('|');
-        if (sig !== prevSig) {
-          prevSig = sig;
-          segments.push({ hexes: onBoardHits, isBoundary: rawHits.length === 2, hasOffBoard: rawHits.length !== onBoardHits.length });
-        }
-      }
-      return segments;
-    }
-
-    function evaluateHexBlocking(hex, eA, eT) {
-      const k = hexKey(hex.col, hex.row);
-      const eH = getElevation(hex.col, hex.row);
-      const hasAllyUnit = state.allyUnits.has(k);
-      const hasEnemyUnit = state.enemyUnits.has(k);
-      const structInfo = getEnemyStructureInfo(k);
-      const hasEnemyStruct = structInfo.isEnemyStruct;
-
-      const sameElev = (eA === eT);
-      const maxElev = Math.max(eA, eT);
-      const reasons = [];
-      const rules = new Set();
-
-      if (eH > maxElev) {
-        rules.add('rule-1');
-        reasons.push(`地形高度 ${eH} 高於雙方最高高度 ${maxElev}`);
-      }
-      if (sameElev) {
-        if (hasEnemyUnit && eH === eA) {
-          rules.add('rule-2');
-          reasons.push(`防方友軍（敵軍）位於相同高度 ${eH}`);
-        }
-        if (hasEnemyStruct && eH === eA) {
-          rules.add('rule-3');
-          reasons.push(`${structInfo.label}位於相同高度 ${eH}`);
-        }
-      } else {
-        if (eH === maxElev) {
-          rules.add('rule-4');
-          const parts = ['地形'];
-          if (hasEnemyUnit) parts.push('防方友軍');
-          if (hasEnemyStruct) parts.push(structInfo.label);
-          reasons.push(`${parts.join('與')}位於與較高一方相同的高度 ${eH}`);
-        }
-      }
-
-      return {
-        hex, key: k, label: hexLabel(hex.col, hex.row), elev: eH,
-        hasAllyUnit, hasEnemyUnit, hasEnemyStruct, structLabel: structInfo.label,
-        blocked: reasons.length > 0, reasons, rules: Array.from(rules),
-      };
-    }
-
-    function evaluateLoS(attackerKey, defenderKey) {
-      const a = parseKey(attackerKey), b = parseKey(defenderKey);
-      const dist = hexDistance(a, b);
-      const eA = getElevation(a.col, a.row), eT = getElevation(b.col, b.row);
-      if (dist === 0) return { status: 'same', clear: true, dist: 0, eA, eT, segments: [], triggeredRules: [] };
-      if (dist === 1) return { status: 'adjacent', clear: true, dist: 1, eA, eT, segments: [], triggeredRules: ['rule-adj'] };
-
-      const rawSegments = traceLosSegments(a, b);
-      const evaluatedSegments = [];
-      const triggeredRules = new Set();
-      let overallBlocked = false;
-
-      for (const seg of rawSegments) {
-        const evals = seg.hexes.map(h => evaluateHexBlocking(h, eA, eT));
-        if (seg.isBoundary && evals.length === 2) {
-          triggeredRules.add('rule-split');
-          const clearChoice = evals.find(ev => !ev.blocked);
-          const segBlocked = !clearChoice;
-          if (segBlocked) {
-            overallBlocked = true;
-            for (const ev of evals) ev.rules.forEach(r => triggeredRules.add(r));
-          }
-          evaluatedSegments.push({ isBoundary: true, hasOffBoard: false, evals, blocked: segBlocked, chosenKey: clearChoice ? clearChoice.key : null });
-        } else {
-          const ev = evals[0];
-          if (ev.blocked) {
-            overallBlocked = true;
-            ev.rules.forEach(r => triggeredRules.add(r));
-          }
-          evaluatedSegments.push({ isBoundary: false, hasOffBoard: seg.hasOffBoard, evals, blocked: ev.blocked, chosenKey: ev.key });
-        }
-      }
-
-      return {
-        status: overallBlocked ? 'blocked' : 'clear',
-        clear: !overallBlocked,
-        dist, eA, eT, segments: evaluatedSegments,
-        triggeredRules: Array.from(triggeredRules),
-      };
-    }
-
-    const HEX_R = 37;
-    const HEX_H = Math.sqrt(3) * HEX_R;
-    const ORIGIN_X = 68;
-    const ORIGIN_Y = 58;
-
-    function hexCenter(col, row) { return { x: ORIGIN_X + col * 1.5 * HEX_R, y: ORIGIN_Y + (row + (col % 2) * 0.5) * HEX_H }; }
-    function hexPoints(cx, cy, r) {
-      const pts = [];
-      for (let i = 0; i < 6; i++) {
-        const ang = (Math.PI / 180) * (60 * i);
-        pts.push((cx + r * Math.cos(ang)).toFixed(2) + ',' + (cy + r * Math.sin(ang)).toFixed(2));
-      }
-      return pts.join(' ');
-    }
-    function svgEl(tag, attrs = {}) {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-      return el;
-    }
-
-    function renderFeatureIcon(cx, cy, feat) {
-      const g = svgEl('g');
-      if (feat.type === 'base') {
-        const fill = feat.team === 'red' ? '#b91c1c' : '#1d4ed8';
-        const stroke = feat.team === 'red' ? '#fca5a5' : '#93c5fd';
-        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 17), fill, stroke, 'stroke-width': '2', opacity: '0.92' }));
-        g.appendChild(svgEl('path', {
-          d: feat.team === 'red'
-            ? `M ${cx-6} ${cy-5} L ${cx} ${cy+7} L ${cx+6} ${cy-5} L ${cx} ${cy-1} Z`
-            : `M ${cx-6} ${cy+5} L ${cx} ${cy-7} L ${cx+6} ${cy+5} L ${cx} ${cy+1} Z`,
-          fill: '#ffffff', opacity: '0.95'
-        }));
-      } else if (feat.type === 'garrison') {
-        const fill = feat.team === 'red' ? '#991b1b' : '#1e40af';
-        const stroke = feat.team === 'red' ? '#f87171' : '#60a5fa';
-        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 14), fill, stroke, 'stroke-width': '1.8', opacity: '0.9' }));
-        g.appendChild(svgEl('path', {
-          d: `M ${cx-6} ${cy+5} V ${cy-4} H ${cx-3} V ${cy-1} H ${cx-1} V ${cy-4} H ${cx+1} V ${cy-1} H ${cx+3} V ${cy-4} H ${cx+6} V ${cy+5} Z`,
-          fill: '#ffffff', opacity: '0.92'
-        }));
-      } else if (feat.type === 'upgrade') {
-        g.appendChild(svgEl('polygon', { points: `${cx},${cy-13} ${cx+13},${cy+10} ${cx-13},${cy+10}`, fill: '#475569', stroke: '#cbd5e1', 'stroke-width': '1.5', opacity: '0.9' }));
-        const txt = svgEl('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '13', 'font-weight': '700' });
-        txt.textContent = '?';
-        g.appendChild(txt);
-      } else if (feat.type === 'objective') {
-        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 13), fill: '#b45309', stroke: '#fde68a', 'stroke-width': '1.6', opacity: '0.92' }));
-        const txt = svgEl('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle', fill: '#fffbeb', 'font-size': '13', 'font-weight': '800' });
-        txt.textContent = feat.num;
-        g.appendChild(txt);
-      } else if (feat.type === 'energy') {
-        g.appendChild(svgEl('polygon', { points: `${cx},${cy-13} ${cx+13},${cy+10} ${cx-13},${cy+10}`, fill: '#ca8a04', stroke: '#fef08a', 'stroke-width': '1.5', opacity: '0.92' }));
-        g.appendChild(svgEl('path', { d: `M ${cx+1} ${cy-7} L ${cx-4} ${cy+2} H ${cx} L ${cx-1} ${cy+8} L ${cx+4} ${cy-1} H ${cx} Z`, fill: '#ffffff' }));
-      } else if (feat.type === 'impassable') {
-        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 14), fill: '#4b5563', stroke: '#e5e7eb', 'stroke-width': '1.6', opacity: '0.9' }));
-        g.appendChild(svgEl('path', { d: `M ${cx-7} ${cy-7} L ${cx+7} ${cy+7} M ${cx+7} ${cy-7} L ${cx-7} ${cy+7}`, stroke: '#f9fafb', 'stroke-width': '2.6', 'stroke-linecap': 'round' }));
-      } else if (feat.type === 'command') {
-        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 15), fill: '#713f12', stroke: '#fde047', 'stroke-width': '2', opacity: '0.95' }));
-        const txt = svgEl('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle', fill: '#fef9c3', 'font-size': '12', 'font-weight': '800' });
-        txt.textContent = '指';
-        g.appendChild(txt);
-      }
-      return g;
-    }
-
-    function getActiveLos() {
-      if (!state.attacker) return { los: null, targetKey: null, isPreview: false };
-      if (state.defender) return { los: evaluateLoS(state.attacker, state.defender), targetKey: state.defender, isPreview: false };
-      if (state.hoverHex && state.hoverHex !== state.attacker && (state.mode === 'quick' || state.mode === 'defender')) {
-        return { los: evaluateLoS(state.attacker, state.hoverHex), targetKey: state.hoverHex, isPreview: true };
-      }
-      return { los: null, targetKey: null, isPreview: false };
-    }
-
-    let boardBgRect = null;
-    let layerVisuals = null;
-    let layerOverlay = null;
-    let layerHit = null;
-    let hitLayerMapId = null;
-
-    function initBoardLayers() {
-      const svg = document.getElementById('boardSvg');
-      svg.innerHTML = '';
-
-      const curMap = getCurrentMap();
-      const th = curMap.theme;
-      const cols = curMap.cols;
-      const vbW = Math.ceil(ORIGIN_X * 2 + (cols - 1) * 1.5 * HEX_R + 7);
-      const vbH = Math.ceil(ORIGIN_Y + (curMap.evenRows - 0.5) * HEX_H + 46);
-      svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
-
-      boardBgRect = svgEl('rect', {
-        x: 6, y: 6, width: vbW - 12, height: vbH - 12, rx: 14,
-        fill: th.boardBg, stroke: th.boardStroke, 'stroke-width': '2', 'pointer-events': 'none'
-      });
-      svg.appendChild(boardBgRect);
-
-      layerVisuals = svgEl('g', { id: 'layerVisuals', 'pointer-events': 'none' });
-      layerOverlay = svgEl('g', { id: 'layerOverlay', 'pointer-events': 'none' });
-      layerHit = svgEl('g', { id: 'layerHit' });
-      hitLayerMapId = curMap.id;
-
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rowsInCol(c); r++) {
-          const k = hexKey(c, r);
-          const { x: cx, y: cy } = hexCenter(c, r);
-          layerHit.appendChild(svgEl('polygon', {
-            points: hexPoints(cx, cy, HEX_R - 0.8),
-            class: 'hex-hit',
-            'data-key': k
-          }));
-        }
-      }
-
-      layerHit.addEventListener('click', (e) => {
-        const target = e.target.closest('.hex-hit');
-        if (!target) return;
-        e.preventDefault();
-        handleHexClick(target.getAttribute('data-key'));
-      });
-
-      layerHit.addEventListener('contextmenu', (e) => {
-        const target = e.target.closest('.hex-hit');
-        if (!target) return;
-        e.preventDefault();
-        handleHexRightClick(target.getAttribute('data-key'));
-      });
-
-      layerHit.addEventListener('mouseover', (e) => {
-        const target = e.target.closest('.hex-hit');
-        if (!target) return;
-        const k = target.getAttribute('data-key');
-        if (state.hoverHex === k) return;
-        state.hoverHex = k;
-        updateHoverReadout(k);
-        if (state.attacker && !state.defender && (state.mode === 'quick' || state.mode === 'defender')) {
-          renderAll();
-        }
-      });
-
-      svg.appendChild(layerVisuals);
-      svg.appendChild(layerOverlay);
-      svg.appendChild(layerHit);
-    }
-
-    function renderBoard() {
-      const curMap = getCurrentMap();
-      if (!layerVisuals || !layerOverlay || hitLayerMapId !== curMap.id) initBoardLayers();
-      layerVisuals.innerHTML = '';
-      layerOverlay.innerHTML = '';
-
-      const cols = curMap.cols;
-      const th = curMap.theme;
-      boardBgRect.setAttribute('fill', th.boardBg);
-      boardBgRect.setAttribute('stroke', th.boardStroke);
-
-      const { los, targetKey, isPreview } = getActiveLos();
-
-      const pathHexStatus = new Map();
-      if (los && los.segments) {
-        for (const seg of los.segments) {
-          if (seg.isBoundary && seg.evals.length === 2) {
-            for (const ev of seg.evals) {
-              if (seg.blocked) pathHexStatus.set(ev.key, 'split-blocked');
-              else if (ev.key === seg.chosenKey) pathHexStatus.set(ev.key, 'split-chosen');
-              else pathHexStatus.set(ev.key, ev.blocked ? 'split-other-blocked' : 'split-other');
-            }
-          } else {
-            const ev = seg.evals[0];
-            pathHexStatus.set(ev.key, ev.blocked ? 'blocked' : 'clear');
-          }
-        }
-      }
-
-      const heatmap = new Map();
-      if (state.showHeatmap && state.attacker) {
-        for (let c = 0; c < cols; c++) {
-          for (let r = 0; r < rowsInCol(c); r++) {
-            const k = hexKey(c, r);
-            if (k !== state.attacker) heatmap.set(k, evaluateLoS(state.attacker, k).clear);
-          }
-        }
-      }
-
-      if (state.showCoords) {
-        const headerGroup = svgEl('g');
-        for (let c = 0; c < cols; c++) {
-          const cx = ORIGIN_X + c * 1.5 * HEX_R;
-          const t = svgEl('text', { x: cx, y: 21, 'text-anchor': 'middle', fill: th.coordH0, 'font-size': '12', 'font-weight': '700', 'font-family': 'monospace' });
-          t.textContent = COL_LETTERS[c];
-          headerGroup.appendChild(t);
-        }
-        layerVisuals.appendChild(headerGroup);
-      }
-
-      const hexLayer = svgEl('g');
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rowsInCol(c); r++) {
-          const k = hexKey(c, r);
-          const { x: cx, y: cy } = hexCenter(c, r);
-          const elev = getElevation(c, r);
-          const isWater = (elev === 0 && state.waterSet.has(k));
-          const g = svgEl('g');
-
-          let fill = isWater ? th.waterFill : th.h0Fill;
-          let stroke = isWater ? th.waterStroke : th.h0Stroke;
-          let sw = '1.5';
-          if (elev === 1) { fill = th.h1Fill; stroke = th.h1Stroke; sw = '2'; }
-          else if (elev === 2) { fill = th.h2Fill; stroke = th.h2Stroke; sw = '2.2'; }
-
-          g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, HEX_R - 0.8), fill, stroke, 'stroke-width': sw }));
-
-          if (elev >= 1) {
-            g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, HEX_R - 4.2), fill: 'none', stroke: elev === 2 ? th.h2Inner : th.h1Inner, 'stroke-width': '1', opacity: '0.85' }));
-          }
-
-          if (heatmap.has(k)) {
-            const isClear = heatmap.get(k);
-            g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, HEX_R - 2), fill: isClear ? '#22c55e' : '#ef4444', opacity: isClear ? '0.24' : '0.32' }));
-          }
-
-          const pStatus = pathHexStatus.get(k);
-          if (pStatus) {
-            let pFill = '#22c55e', pStroke = '#4ade80', dash = '';
-            if (pStatus === 'blocked' || pStatus === 'split-blocked') { pFill = '#ef4444'; pStroke = '#f87171'; }
-            else if (pStatus === 'split-chosen') { pFill = '#22c55e'; pStroke = '#86efac'; dash = '5,3'; }
-            else if (pStatus === 'split-other-blocked') { pFill = '#f59e0b'; pStroke = '#fbbf24'; dash = '4,3'; }
-            else if (pStatus === 'split-other') { pFill = '#38bdf8'; pStroke = '#7dd3fc'; dash = '4,3'; }
-            const poly = svgEl('polygon', { points: hexPoints(cx, cy, HEX_R - 2.5), fill: pFill, 'fill-opacity': '0.28', stroke: pStroke, 'stroke-width': '3' });
-            if (dash) poly.setAttribute('stroke-dasharray', dash);
-            g.appendChild(poly);
-          }
-
-          if (elev === 1) {
-            g.appendChild(svgEl('polygon', { points: `${cx},${cy - 29} ${cx - 5.5},${cy - 21} ${cx + 5.5},${cy - 21}`, fill: '#ffffff', stroke: '#111', 'stroke-width': '0.7' }));
-          } else if (elev === 2) {
-            g.appendChild(svgEl('polygon', { points: `${cx - 7.5},${cy - 29} ${cx - 13},${cy - 21} ${cx - 2},${cy - 21}`, fill: '#ffffff', stroke: '#111', 'stroke-width': '0.7' }));
-            g.appendChild(svgEl('polygon', { points: `${cx + 7.5},${cy - 29} ${cx + 2},${cy - 21} ${cx + 13},${cy - 21}`, fill: '#ffffff', stroke: '#111', 'stroke-width': '0.7' }));
-          }
-
-          if (state.showIcons && curMap.features[k]) g.appendChild(renderFeatureIcon(cx, cy, curMap.features[k]));
-
-          const structInfo = getEnemyStructureInfo(k);
-          if (structInfo.isEnemyStruct) {
-            g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, HEX_R - 5.5), fill: 'none', stroke: '#f97316', 'stroke-width': '2', 'stroke-dasharray': '4,3' }));
-            if (state.enemyStructures.has(k)) {
-              const badge = svgEl('g');
-              badge.appendChild(svgEl('rect', { x: cx - 12, y: cy - 12, width: 24, height: 22, rx: 4, fill: '#9a3412', stroke: '#fdba74', 'stroke-width': '1.6' }));
-              const bt = svgEl('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '12', 'font-weight': '700' });
-              bt.textContent = '築';
-              badge.appendChild(bt);
-              g.appendChild(badge);
-            }
-          }
-
-          if (state.allyUnits.has(k)) {
-            const ag = svgEl('g');
-            ag.appendChild(svgEl('circle', { cx, cy: cy - 1, r: 13, fill: '#0369a1', stroke: '#bae6fd', 'stroke-width': '2' }));
-            const at = svgEl('text', { x: cx, y: cy + 3.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '12', 'font-weight': '800' });
-            at.textContent = '攻';
-            ag.appendChild(at);
-            g.appendChild(ag);
-          }
-
-          if (state.enemyUnits.has(k)) {
-            const eg = svgEl('g');
-            eg.appendChild(svgEl('circle', { cx, cy: cy - 1, r: 13, fill: '#dc2626', stroke: '#fecaca', 'stroke-width': '2' }));
-            const et = svgEl('text', { x: cx, y: cy + 3.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '12', 'font-weight': '800' });
-            et.textContent = '防';
-            eg.appendChild(et);
-            g.appendChild(eg);
-          }
-
-          if (state.showCoords) {
-            const coordTxt = svgEl('text', {
-              x: cx, y: cy + 25, 'text-anchor': 'middle',
-              fill: elev >= 1 ? th.coordHigh : th.coordH0, opacity: '0.92',
-              'font-size': '12', 'font-weight': '600', 'font-family': 'monospace'
-            });
-            coordTxt.textContent = hexLabel(c, r);
-            g.appendChild(coordTxt);
-          }
-
-          hexLayer.appendChild(g);
-        }
-      }
-      layerVisuals.appendChild(hexLayer);
-
-      if (los && state.attacker && targetKey) {
-        const aPos = parseKey(state.attacker), tPos = parseKey(targetKey);
-        const pA = hexCenter(aPos.col, aPos.row), pT = hexCenter(tPos.col, tPos.row);
-        let lineColor = '#22c55e';
-        if (los.status === 'blocked') lineColor = '#ef4444';
-        else if (los.status === 'adjacent') lineColor = '#38bdf8';
-
-        layerOverlay.appendChild(svgEl('line', { x1: pA.x, y1: pA.y, x2: pT.x, y2: pT.y, stroke: '#000000', 'stroke-width': '7', 'stroke-linecap': 'round', opacity: isPreview ? '0.45' : '0.65' }));
-        const mainLine = svgEl('line', { x1: pA.x, y1: pA.y, x2: pT.x, y2: pT.y, stroke: lineColor, 'stroke-width': '3.5', 'stroke-linecap': 'round', opacity: isPreview ? '0.82' : '1' });
-        if (isPreview) mainLine.setAttribute('stroke-dasharray', '8,6');
-        layerOverlay.appendChild(mainLine);
-
-        if (los.segments) {
-          for (const seg of los.segments) {
-            if (seg.blocked) {
-              for (const ev of seg.evals) {
-                const pc = hexCenter(ev.hex.col, ev.hex.row);
-                layerOverlay.appendChild(svgEl('circle', { cx: pc.x, cy: pc.y, r: 10, fill: '#991b1b', stroke: '#fecaca', 'stroke-width': '1.8' }));
-                const xt = svgEl('text', { x: pc.x, y: pc.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '12', 'font-weight': '800' });
-                xt.textContent = '✕';
-                layerOverlay.appendChild(xt);
-              }
-            } else if (seg.isBoundary && seg.chosenKey) {
-              const ch = parseKey(seg.chosenKey);
-              const pc = hexCenter(ch.col, ch.row);
-              layerOverlay.appendChild(svgEl('circle', { cx: pc.x + 15, cy: pc.y - 12, r: 8.5, fill: '#15803d', stroke: '#bbf7d0', 'stroke-width': '1.5' }));
-              const ct = svgEl('text', { x: pc.x + 15, y: pc.y - 8.5, 'text-anchor': 'middle', fill: '#fff', 'font-size': '11', 'font-weight': '800' });
-              ct.textContent = '✓';
-              layerOverlay.appendChild(ct);
-            }
-          }
-        }
-      }
-
-      if (state.attacker) {
-        const a = parseKey(state.attacker), p = hexCenter(a.col, a.row);
-        layerOverlay.appendChild(svgEl('polygon', { points: hexPoints(p.x, p.y, HEX_R - 1.5), fill: 'rgba(14,165,233,0.22)', stroke: '#38bdf8', 'stroke-width': '4', class: 'pulse-ring' }));
-        layerOverlay.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 15, fill: '#0284c7', stroke: '#e0f2fe', 'stroke-width': '2.5' }));
-        const at = svgEl('text', { x: p.x, y: p.y + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '800' });
-        at.textContent = 'A';
-        layerOverlay.appendChild(at);
-      }
-
-      if (targetKey && targetKey !== state.attacker) {
-        const t = parseKey(targetKey), p = hexCenter(t.col, t.row);
-        layerOverlay.appendChild(svgEl('polygon', { points: hexPoints(p.x, p.y, HEX_R - 1.5), fill: 'rgba(249,115,22,0.22)', stroke: '#fb923c', 'stroke-width': '4', opacity: isPreview ? '0.75' : '1' }));
-        layerOverlay.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 15, fill: '#ea580c', stroke: '#ffedd5', 'stroke-width': '2.5', opacity: isPreview ? '0.8' : '1' }));
-        const tt = svgEl('text', { x: p.x, y: p.y + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '800' });
-        tt.textContent = 'T';
-        layerOverlay.appendChild(tt);
-      }
-    }
-
-    function updateHoverReadout(k) {
-      const el = document.getElementById('hoverInfo');
-      if (!k) { el.textContent = '點選六角格設定'; return; }
-      const { col, row } = parseKey(k);
-      const curMap = getCurrentMap();
-      const tags = [`${hexLabel(col, row)}`, `H${getElevation(col, row)}`];
-      if (state.showIcons && curMap.features[k]) tags.push(curMap.features[k].label);
-      if (state.allyUnits.has(k)) tags.push('攻方友軍');
-      if (state.enemyUnits.has(k)) tags.push('防方友軍');
-      if (state.enemyStructures.has(k)) tags.push('敵方建築');
-      el.textContent = tags.join(' · ');
-    }
-
-    function renderPanel() {
-      const { los, targetKey, isPreview } = getActiveLos();
-      const curMap = getCurrentMap();
-      const topPill = document.getElementById('topVerdictPill');
-      const mobStrip = document.getElementById('mobileVerdictStrip');
-      const mobText = document.getElementById('mobileVerdictText');
-      const mobMeta = document.getElementById('mobileVerdictMeta');
-      const banner = document.getElementById('verdictBanner');
-      const previewTag = document.getElementById('previewTag');
-      const statRange = document.getElementById('statRange');
-      const statA = document.getElementById('statA');
-      const statT = document.getElementById('statT');
-      const elevRel = document.getElementById('elevRelation');
-      const pathList = document.getElementById('pathList');
-      const segCount = document.getElementById('segCount');
-
-      previewTag.classList.toggle('hidden', !isPreview);
-      document.querySelectorAll('.rule-item').forEach(li => { li.style.borderColor = ''; li.style.backgroundColor = ''; });
-
-      const aText = state.attacker ? (() => { const a = parseKey(state.attacker); return `${hexLabel(a.col, a.row)}(H${getElevation(a.col, a.row)})`; })() : '—';
-      const tText = targetKey ? (() => { const t = parseKey(targetKey); return `${hexLabel(t.col, t.row)}(H${getElevation(t.col, t.row)})`; })() : '—';
-      statA.textContent = aText;
-      statT.textContent = tText;
-      mobMeta.textContent = `A:${aText} T:${tText}`;
-
-      if (!los) {
-        statRange.textContent = '—';
-        topPill.textContent = state.attacker ? '請選防方' : '請選攻防';
-        topPill.style.borderColor = '';
-        topPill.style.backgroundColor = '';
-        mobStrip.style.borderColor = '';
-        mobStrip.style.backgroundColor = '';
-        mobText.textContent = state.attacker ? '已設攻方，請點選防方 (T)' : '請先點選攻方 (A) 與防方 (T)';
-
-        banner.style.borderColor = '';
-        banner.style.backgroundColor = '';
-        banner.innerHTML = state.attacker
-          ? `<div style="font-size:14px;font-weight:700;">已選定攻方，請直接點選防方 (T)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">已自動切換為「防方」模式</div>`
-          : `<div style="font-size:14px;font-weight:700;">請在地圖上點選攻方 (A) 與防方 (T)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">目前地圖：${curMap.name}</div>`;
-        elevRel.textContent = state.attacker ? '等待選擇防方 (T)…' : '尚未選定目標';
-        segCount.textContent = '0 段';
-        pathList.innerHTML = '<p style="margin:0;color:var(--muted);">設定攻方與防方後，此處會逐格列出中心連線經過的地形、高度、友軍與阻擋原因。</p>';
-        return;
-      }
-
-      statRange.textContent = String(los.dist);
-      mobMeta.textContent = `R${los.dist} ${aText}→${tText}`;
-
-      if (los.status === 'adjacent') {
-        topPill.textContent = '⚡ 相鄰暢通';
-        topPill.style.borderColor = '#38bdf8';
-        topPill.style.backgroundColor = 'rgba(56, 189, 248, 0.18)';
-        mobStrip.style.borderColor = '#38bdf8';
-        mobStrip.style.backgroundColor = 'rgba(56, 189, 248, 0.14)';
-        mobText.textContent = '⚡ 相鄰暢通 (不適用視線)';
-        banner.style.borderColor = '#38bdf8';
-        banner.style.backgroundColor = 'rgba(56, 189, 248, 0.14)';
-        banner.innerHTML = `<div style="font-size:14px;font-weight:700;">⚡ 視線暢通（相鄰目標豁免）</div><div style="font-size:12px;margin-top:4px;">距離為 1：相鄰攻擊或技能不適用視線規則。</div>`;
-      } else if (los.status === 'clear') {
-        topPill.textContent = '✅ 視線暢通';
-        topPill.style.borderColor = '#22c55e';
-        topPill.style.backgroundColor = 'rgba(34, 197, 94, 0.18)';
-        mobStrip.style.borderColor = '#22c55e';
-        mobStrip.style.backgroundColor = 'rgba(34, 197, 94, 0.14)';
-        mobText.textContent = '✅ 視線暢通 (CLEAR)';
-        banner.style.borderColor = '#22c55e';
-        banner.style.backgroundColor = 'rgba(34, 197, 94, 0.14)';
-        banner.innerHTML = `<div style="font-size:14px;font-weight:700;">✅ 視線暢通 (CLEAR)</div><div style="font-size:12px;margin-top:4px;">連線未遇到任何符合阻擋條件的地形、防方友軍或敵方建築。</div>`;
-      } else {
-        topPill.textContent = '🚫 視線受阻';
-        topPill.style.borderColor = '#ef4444';
-        topPill.style.backgroundColor = 'rgba(239, 68, 68, 0.18)';
-        mobStrip.style.borderColor = '#ef4444';
-        mobStrip.style.backgroundColor = 'rgba(239, 68, 68, 0.14)';
-        mobText.textContent = '🚫 視線受阻 (BLOCKED)';
-        banner.style.borderColor = '#ef4444';
-        banner.style.backgroundColor = 'rgba(239, 68, 68, 0.14)';
-        banner.innerHTML = `<div style="font-size:14px;font-weight:700;">🚫 視線受阻 (BLOCKED)</div><div style="font-size:12px;margin-top:4px;">中心連線經過阻擋視線的六角格，無法進行攻擊或施放技能。</div>`;
-      }
-
-      const maxE = Math.max(los.eA, los.eT);
-      if (los.dist === 1) {
-        elevRel.innerHTML = `<b>相鄰距離 (Range 1)：</b>不論高度差（H${los.eA} → H${los.eT}），皆無需視線。`;
-      } else if (los.eA === los.eT) {
-        elevRel.innerHTML = `<b>攻防同高 (皆為高度 ${los.eA})：</b>中間經過 <b>高度 &gt; ${los.eA}</b> 的地形，或 <b>高度 = ${los.eA}</b> 的防方友軍/敵建築即阻擋；攻方友軍不阻擋。`;
-      } else {
-        const higherSide = los.eA > los.eT ? '攻方較高' : '防方較高';
-        elevRel.innerHTML = `<b>攻防高低差 (${higherSide}，最高高度 ${maxE})：</b>中間經過 <b>高度 ≥ ${maxE}</b> 的地形，或 <b>高度 = ${maxE}</b> 的防方友軍/敵建築即阻擋；高度 &lt; ${maxE} 皆可直接越過。`;
-      }
-
-      for (const rId of los.triggeredRules) {
-        const li = document.getElementById(rId);
-        if (!li) continue;
-        const isBlockRule = (rId === 'rule-1' || rId === 'rule-2' || rId === 'rule-3' || rId === 'rule-4');
-        li.style.borderColor = isBlockRule ? '#ef4444' : (rId === 'rule-adj' ? '#38bdf8' : '#f59e0b');
-        li.style.backgroundColor = isBlockRule ? 'rgba(239, 68, 68, 0.12)' : (rId === 'rule-adj' ? 'rgba(56, 189, 248, 0.12)' : 'rgba(245, 158, 11, 0.12)');
-      }
-
-      segCount.textContent = `${los.segments.length} 段`;
-      if (los.segments.length === 0) {
-        pathList.innerHTML = '<p style="margin:0;color:var(--muted);">起點與終點相鄰，中間沒有經過任何其他六角格。</p>';
-        return;
-      }
-
-      pathList.innerHTML = '';
-      los.segments.forEach((seg, idx) => {
-        const item = document.createElement('div');
-        item.className = 'path-item';
-        item.style.borderColor = seg.blocked ? '#ef4444' : (seg.isBoundary ? '#f59e0b' : 'var(--border)');
-
-        if (seg.isBoundary && seg.evals.length === 2) {
-          const [e1, e2] = seg.evals;
-          const badge = seg.blocked
-            ? '<span style="font-weight:700;color:#ef4444;">✕ 兩格皆阻擋</span>'
-            : `<span style="font-weight:700;color:#22c55e;">✓ 攻方選 ${hexLabel(parseKey(seg.chosenKey).col, parseKey(seg.chosenKey).row)} 通過</span>`;
-          const formatCand = (ev) => {
-            const tags = [`H${ev.elev}`];
-            if (ev.hasAllyUnit) tags.push('攻方友軍');
-            if (ev.hasEnemyUnit) tags.push('防方友軍');
-            if (ev.hasEnemyStruct) tags.push(ev.structLabel);
-            const chosenMark = seg.chosenKey === ev.key ? ' <b>[選用]</b>' : '';
-            const statusText = ev.blocked
-              ? `<span style="color:#ef4444;">阻擋：${ev.reasons.join('；')}</span>`
-              : `<span style="color:#22c55e;">暢通${ev.hasAllyUnit ? '（攻方友軍不阻擋）' : ''}</span>`;
-            return `<div class="cand-row"><span class="mono" style="font-weight:700;">${ev.label}</span> (${tags.join(', ')})${chosenMark} → ${statusText}</div>`;
-          };
-          item.innerHTML = `<div class="path-row"><span style="font-weight:700;">#${idx + 1} 兩格交界線 (二選一)</span>${badge}</div>${formatCand(e1)}${formatCand(e2)}`;
-        } else {
-          const ev = seg.evals[0];
-          const tags = [`高度 ${ev.elev}`];
-          if (state.showIcons && curMap.features[ev.key]) tags.push(curMap.features[ev.key].label);
-          if (ev.hasAllyUnit) tags.push('攻方友軍');
-          if (ev.hasEnemyUnit) tags.push('防方友軍');
-          if (ev.hasEnemyStruct) tags.push(ev.structLabel);
-          if (seg.hasOffBoard) tags.push('沿棋盤邊界');
-          const statusHtml = ev.blocked
-            ? `<div style="font-weight:600;color:#ef4444;">✕ 阻擋：${ev.reasons.join('；')}</div>`
-            : `<div style="color:#22c55e;">✓ 通過（${ev.hasAllyUnit ? '攻方友軍不阻擋視線' : '不阻擋視線'}）</div>`;
-          item.innerHTML = `<div class="path-row"><span class="mono" style="font-weight:700;">#${idx + 1} ${ev.label}</span><span style="color:var(--muted);">${tags.join(' · ')}</span></div>${statusHtml}`;
-        }
-        pathList.appendChild(item);
-      });
-    }
-
-    function renderAll() { renderBoard(); renderPanel(); }
-
-    function handleHexClick(k) {
-      if (state.mode === 'quick') {
-        if (!state.attacker) state.attacker = k;
-        else if (!state.defender) {
-          if (k === state.attacker) state.attacker = null;
-          else state.defender = k;
-        } else {
-          state.attacker = k;
-          state.defender = null;
-        }
-      } else if (state.mode === 'attacker') {
-        if (state.defender === k) state.defender = null;
-        if (state.attacker === k) {
-          state.attacker = null;
-        } else {
-          state.attacker = k;
-          setMode('defender');
-          return;
-        }
-      } else if (state.mode === 'defender') {
-        if (state.attacker === k) state.attacker = null;
-        state.defender = (state.defender === k) ? null : k;
-      } else if (state.mode === 'ally') {
-        if (state.allyUnits.has(k)) state.allyUnits.delete(k);
-        else { state.enemyUnits.delete(k); state.allyUnits.add(k); }
-      } else if (state.mode === 'enemy') {
-        if (state.enemyUnits.has(k)) state.enemyUnits.delete(k);
-        else { state.allyUnits.delete(k); state.enemyUnits.add(k); }
-      } else if (state.mode === 'structure') {
-        if (state.enemyStructures.has(k)) state.enemyStructures.delete(k);
-        else state.enemyStructures.add(k);
-      } else if (state.mode === 'elev') {
-        state.elevations.set(k, ((state.elevations.get(k) ?? 0) + 1) % 3);
-      }
-      renderAll();
-    }
-
-    function handleHexRightClick(k) {
-      if (k === state.attacker) return;
-      state.defender = (state.defender === k) ? null : k;
-      renderAll();
-    }
-
-    function setMode(m) {
-      state.mode = m;
-      document.querySelectorAll('.mode-btn').forEach(btn => btn.setAttribute('data-active', btn.dataset.mode === m ? 'true' : 'false'));
-      renderAll();
-    }
-
-    function setFaction(f) {
-      state.faction = f;
-      document.querySelectorAll('.faction-btn').forEach(btn => btn.setAttribute('data-active', btn.dataset.faction === f ? 'true' : 'false'));
-      renderAll();
-    }
-
-    function applyPreset(name) {
-      const curMap = getCurrentMap();
-      const preset = curMap.presets && curMap.presets[name];
-      if (!preset) return;
-      resetElevations();
-      state.allyUnits.clear();
-      state.enemyUnits.clear();
-      state.enemyStructures.clear();
-      setFaction('none');
-      state.attacker = preset.a;
-      state.defender = preset.t;
-      if (preset.enemies) preset.enemies.forEach(k => state.enemyUnits.add(k));
-      renderAll();
-    }
-
-    const mapSelectEl = document.getElementById('mapSelect');
-    for (const m of MAPS) {
-      const opt = document.createElement('option');
-      opt.value = m.id;
-      opt.textContent = m.name;
-      mapSelectEl.appendChild(opt);
-    }
-    mapSelectEl.value = state.mapId;
-    mapSelectEl.addEventListener('change', (e) => selectMap(e.target.value));
-
-    document.getElementById('btnToggleAdvanced').addEventListener('click', (e) => {
-      const panel = document.getElementById('advancedPanel');
-      const isHidden = panel.classList.toggle('hidden');
-      e.currentTarget.setAttribute('aria-expanded', String(!isHidden));
-      e.currentTarget.textContent = isHidden ? '⚙️ 進階 ▾' : '⚙️ 進階 ▴';
-    });
-
-    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
-    document.querySelectorAll('.faction-btn').forEach(btn => btn.addEventListener('click', () => setFaction(btn.dataset.faction)));
-    document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => applyPreset(btn.dataset.preset)));
-
-    document.getElementById('btnSwap').addEventListener('click', () => {
-      const tmp = state.attacker; state.attacker = state.defender; state.defender = tmp;
-      const tmpUnits = state.allyUnits; state.allyUnits = state.enemyUnits; state.enemyUnits = tmpUnits;
-      renderAll();
-    });
-    document.getElementById('btnHeatmap').addEventListener('click', (e) => {
-      state.showHeatmap = !state.showHeatmap;
-      e.currentTarget.textContent = state.showHeatmap ? '👁️ 全圖可視：開' : '👁️ 全圖可視：關';
-      e.currentTarget.style.borderColor = state.showHeatmap ? 'var(--primary)' : '';
-      renderAll();
-    });
-    document.getElementById('btnClearAT').addEventListener('click', () => { state.attacker = null; state.defender = null; setMode('attacker'); });
-    document.getElementById('btnResetAll').addEventListener('click', () => {
-      resetElevations();
-      state.attacker = null; state.defender = null;
-      state.allyUnits.clear(); state.enemyUnits.clear(); state.enemyStructures.clear();
-      state.showHeatmap = false;
-      document.getElementById('btnHeatmap').textContent = '👁️ 全圖可視：關';
-      document.getElementById('btnHeatmap').style.borderColor = '';
-      setFaction('none'); setMode('attacker');
-    });
-    document.getElementById('chkCoords').addEventListener('change', (e) => { state.showCoords = e.target.checked; renderBoard(); });
-    document.getElementById('chkIcons').addEventListener('change', (e) => { state.showIcons = e.target.checked; renderAll(); });
-    document.getElementById('chkBaseBlocks').addEventListener('change', (e) => { state.baseBlocks = e.target.checked; renderAll(); });
-    document.getElementById('chkGarrisonBlocks').addEventListener('change', (e) => { state.garrisonBlocks = e.target.checked; renderAll(); });
-    document.getElementById('boardSvg').addEventListener('dblclick', (e) => { e.preventDefault(); });
-    document.getElementById('boardSvg').addEventListener('mouseleave', () => {
-      state.hoverHex = null; updateHoverReadout(null);
-      if (state.attacker && !state.defender) renderAll();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-      const map = { '1': 'attacker', '2': 'defender', '3': 'ally', '4': 'enemy', '5': 'quick', '6': 'structure', '7': 'elev' };
-      if (map[e.key]) setMode(map[e.key]);
-      if (e.key === 'Escape') { state.attacker = null; state.defender = null; setMode('attacker'); }
-    });
-
-    resetElevations();
-    renderAll();
-  </script>
+    <footer>GA_Assist · 行動與桌面裝置皆可直接使用</footer>
+  </main>
 </body>
 </html>

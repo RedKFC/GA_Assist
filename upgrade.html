@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>升級指示物抽取器</title>
+  <style>
+    /* =========================================
+       設計變數與深色科技風主題
+       ========================================= */
+    :root {
+      --bg-page: #121418;
+      --bg-card: #1C2026;
+      --bg-card-elevated: #232830;
+      --bg-input: #14171C;
+      --border-subtle: #2D333D;
+      --border-strong: #404856;
+
+      --text-primary: #F3F5F8;
+      --text-secondary: #A7B0BE;
+      --text-muted: #6E7785;
+
+      /* 指示物主題色 */
+      --color-red: #FF4D4D;
+      --color-red-glow: rgba(255, 77, 77, 0.35);
+      --color-blue: #00B4F0;
+      --color-blue-glow: rgba(0, 180, 240, 0.35);
+      --color-green: #00C853;
+      --color-green-glow: rgba(0, 200, 83, 0.35);
+      --color-idle: #7D8590;
+      --color-idle-glow: rgba(125, 133, 144, 0.18);
+
+      --btn-primary-bg: #2F7CF6;
+      --btn-primary-hover: #4289F8;
+      --btn-primary-active: #1E66D8;
+      --btn-danger: #F05252;
+      --btn-danger-bg: rgba(240, 82, 82, 0.12);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 36px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #60A5FA;
+      outline-offset: 2px;
+    }
+
+    /* 主容器 */
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================
+       1. 標題列
+       ========================================= */
+    .app-header {
+      text-align: center;
+      padding: 2px 4px 4px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================
+       2. 主結果顯示區
+       ========================================= */
+    .stage-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-card {
+      background: radial-gradient(circle at 50% 35%, var(--bg-card-elevated) 0%, var(--bg-card) 75%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .stage-card[data-type="idle"] {
+      border-color: var(--border-subtle);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .stage-card[data-type="red"] {
+      border-color: rgba(255, 77, 77, 0.6);
+      box-shadow: 0 0 28px var(--color-red-glow), inset 0 0 20px rgba(255, 77, 77, 0.08);
+    }
+
+    .stage-card[data-type="blue"] {
+      border-color: rgba(0, 180, 240, 0.6);
+      box-shadow: 0 0 28px var(--color-blue-glow), inset 0 0 20px rgba(0, 180, 240, 0.08);
+    }
+
+    .stage-card[data-type="green"] {
+      border-color: rgba(0, 200, 83, 0.6);
+      box-shadow: 0 0 28px var(--color-green-glow), inset 0 0 20px rgba(0, 200, 83, 0.08);
+    }
+
+    .stage-badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .stage-card[data-type="red"] .stage-badge {
+      background-color: rgba(255, 77, 77, 0.2);
+      color: #FF8A8A;
+    }
+
+    .stage-card[data-type="blue"] .stage-badge {
+      background-color: rgba(0, 180, 240, 0.2);
+      color: #7EE3FF;
+    }
+
+    .stage-card[data-type="green"] .stage-badge {
+      background-color: rgba(0, 200, 83, 0.2);
+      color: #6AE892;
+    }
+
+    .stage-token-wrap {
+      width: 148px;
+      height: 148px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
+    }
+
+    .stage-token-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-name {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .stage-meta {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      min-height: 1.35em;
+    }
+
+    /* 280ms 抽取彈跳與閃光動畫 */
+    @keyframes tokenPop {
+      0% {
+        transform: scale(0.72);
+        opacity: 0.45;
+      }
+      55% {
+        transform: scale(1.09);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes stageFlash {
+      0% {
+        filter: brightness(1.45);
+      }
+      100% {
+        filter: brightness(1);
+      }
+    }
+
+    .stage-card.is-popping {
+      animation: stageFlash 280ms ease-out;
+    }
+
+    .stage-card.is-popping .stage-token-wrap {
+      animation: tokenPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage-card.is-popping,
+      .stage-card.is-popping .stage-token-wrap {
+        animation: none;
+      }
+    }
+
+    /* 固定高度提示訊息區（防止版面跳動） */
+    .toast-slot {
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toast-message {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #FDE68A;
+      background-color: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .toast-message.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       3. 主要操作區
+       ========================================= */
+    .controls-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-draw {
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, var(--btn-primary-hover) 0%, var(--btn-primary-bg) 100%);
+      color: #FFFFFF;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 18px rgba(47, 124, 246, 0.32);
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-draw:hover:not(:disabled) {
+      background: linear-gradient(180deg, #5295FA 0%, var(--btn-primary-hover) 100%);
+      box-shadow: 0 8px 22px rgba(47, 124, 246, 0.42);
+    }
+
+    .btn-draw:active:not(:disabled) {
+      transform: scale(0.985);
+      background: var(--btn-primary-active);
+    }
+
+    .btn-draw:disabled {
+      background: #2A303A;
+      color: var(--text-muted);
+      box-shadow: none;
+      opacity: 1;
+    }
+
+    .secondary-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .btn-secondary,
+    .btn-danger {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #2C333E;
+    }
+
+    .btn-danger {
+      background-color: transparent;
+      border: 1px solid rgba(240, 82, 82, 0.55);
+      color: #FCA5A5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--btn-danger-bg);
+      border-color: var(--btn-danger);
+    }
+
+    .btn-secondary:active:not(:disabled),
+    .btn-danger:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* =========================================
+       4. 庫存狀態與上限設定區
+       ========================================= */
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stock-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .stock-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .stock-icon {
+      width: 40px;
+      height: 40px;
+      display: block;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .stock-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stock-status-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      min-height: 19px;
+      line-height: 17px;
+      margin-bottom: 4px;
+      visibility: hidden;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .stock-status-badge.is-shown {
+      visibility: visible;
+    }
+
+    .stock-remaining-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 3px;
+      line-height: 1.1;
+    }
+
+    .stock-remaining-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .stock-remaining-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .stock-detail {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 8px;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background-color: #101216;
+      overflow: hidden;
+      margin-bottom: 10px;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+
+    .stock-card[data-type="red"] .progress-fill {
+      background-color: var(--color-red);
+    }
+
+    .stock-card[data-type="blue"] .progress-fill {
+      background-color: var(--color-blue);
+    }
+
+    .stock-card[data-type="green"] .progress-fill {
+      background-color: var(--color-green);
+    }
+
+    /* 耗盡狀態：僅降低圖示與進度條飽和度／透明度，微調器保持清晰 */
+    .stock-card.is-depleted .stock-icon,
+    .stock-card.is-depleted .progress-track {
+      filter: grayscale(1);
+      opacity: 0.42;
+    }
+
+    .stock-card.is-depleted .stock-remaining-value {
+      color: var(--text-muted);
+    }
+
+    /* 上限微調器 */
+    .stepper {
+      width: 100%;
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background-color: var(--bg-input);
+    }
+
+    .stepper-btn {
+      width: 30px;
+      min-width: 26px;
+      height: 36px;
+      border: none;
+      background-color: var(--bg-card-elevated);
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background-color: #313844;
+    }
+
+    .stepper-btn:active:not(:disabled) {
+      background-color: #3D4654;
+    }
+
+    .stepper-input {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      border: none;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      background-color: transparent;
+      color: var(--text-primary);
+      text-align: center;
+      /* 維持至少 16px 防止 iOS Safari 聚焦自動放大 */
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 0 2px;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* 隱藏原生 number input 上下箭頭 */
+    .stepper-input::-webkit-outer-spin-button,
+    .stepper-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* =========================================
+       5. 抽取紀錄區
+       ========================================= */
+    .history-section {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .history-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .history-count {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(45, 51, 61, 0.6);
+      font-size: 0.9rem;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-seq {
+      min-width: 38px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .history-name {
+      flex: 1;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-time {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .history-empty {
+      padding: 28px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* =========================================
+       自訂重置確認對話框（避免原生 confirm 在嵌入式環境被阻擋）
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 340px;
+      background-color: var(--bg-card-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .btn-modal-cancel,
+    .btn-modal-confirm {
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .btn-modal-cancel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-modal-confirm {
+      background-color: var(--btn-danger);
+      border: none;
+      color: #FFFFFF;
+    }
+
+    /* =========================================
+       窄螢幕適配（320px～380px）
+       ========================================= */
+    @media (max-width: 380px) {
+      body {
+        padding: 14px 10px 28px;
+      }
+
+      .inventory-grid {
+        gap: 6px;
+      }
+
+      .stock-card {
+        padding: 10px 6px 8px;
+      }
+
+      .stock-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .stock-name {
+        font-size: 0.82rem;
+      }
+
+      .stock-remaining-value {
+        font-size: 1.35rem;
+      }
+
+      .stock-detail {
+        font-size: 0.68rem;
+        letter-spacing: -0.02em;
+      }
+
+      .stepper-btn {
+        width: 24px;
+        min-width: 22px;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================
+       隱藏 SVG Sprite 容器（集中管理 defs 與 symbol，避免重複 ID）
+       ========================================= -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <!-- 金屬銀灰色外框漸層 -->
+      <linearGradient id="grad-metal-outer" x1="15%" y1="5%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="#2F333A"/>
+        <stop offset="22%" stop-color="#D8DCE2"/>
+        <stop offset="48%" stop-color="#8E949E"/>
+        <stop offset="72%" stop-color="#E6E8EB"/>
+        <stop offset="88%" stop-color="#6B727D"/>
+        <stop offset="100%" stop-color="#2F333A"/>
+      </linearGradient>
+
+      <!-- 外框左下暗部疊加 -->
+      <radialGradient id="grad-metal-shadow" cx="15%" cy="90%" r="45%">
+        <stop offset="0%" stop-color="#1E2126" stop-opacity="0.72"/>
+        <stop offset="100%" stop-color="#1E2126" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- 共用外框與內框幾何路徑 -->
+      <path id="shape-tri-outer" d="M 52,11 L 68,11 L 110,91 L 101,106 L 19,106 L 10,91 Z"/>
+      <path id="shape-tri-inner" d="M 55.5,20 L 64.5,20 L 100,88 L 93,97.5 L 27,97.5 L 20,88 Z"/>
+
+      <!-- 紅色底色（頂端亮、左下暗、右下鮮豔亮） -->
+      <linearGradient id="grad-red-base" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#FF5E52"/>
+        <stop offset="45%" stop-color="#D60000"/>
+        <stop offset="100%" stop-color="#B00000"/>
+      </linearGradient>
+      <radialGradient id="grad-red-bl" cx="18%" cy="90%" r="62%">
+        <stop offset="0%" stop-color="#350000" stop-opacity="0.95"/>
+        <stop offset="65%" stop-color="#350000" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#350000" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="grad-red-br" cx="84%" cy="88%" r="52%">
+        <stop offset="0%" stop-color="#EE0000" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#EE0000" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- 藍色底色（頂端亮、左下暗、右下鮮豔亮） -->
+      <linearGradient id="grad-blue-base" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#7EE3FF"/>
+        <stop offset="45%" stop-color="#0095D9"/>
+        <stop offset="100%" stop-color="#0077B6"/>
+      </linearGradient>
+      <radialGradient id="grad-blue-bl" cx="18%" cy="90%" r="62%">
+        <stop offset="0%" stop-color="#001C33" stop-opacity="0.95"/>
+        <stop offset="65%" stop-color="#001C33" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#001C33" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="grad-blue-br" cx="84%" cy="88%" r="52%">
+        <stop offset="0%" stop-color="#00C2FF" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#00C2FF" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- 綠色底色（頂端亮、左下暗、右下鮮豔亮） -->
+      <linearGradient id="grad-green-base" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#6AE892"/>
+        <stop offset="45%" stop-color="#009944"/>
+        <stop offset="100%" stop-color="#007A36"/>
+      </linearGradient>
+      <radialGradient id="grad-green-bl" cx="18%" cy="90%" r="62%">
+        <stop offset="0%" stop-color="#002611" stop-opacity="0.95"/>
+        <stop offset="65%" stop-color="#002611" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#002611" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="grad-green-br" cx="84%" cy="88%" r="52%">
+        <stop offset="0%" stop-color="#00BA55" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#00BA55" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- 灰色待機底色（頂端亮、左下暗、右下亮） -->
+      <linearGradient id="grad-idle-base" x1="50%" y1="0%" x2="50%" y2="100%">
+        <stop offset="0%" stop-color="#9BA3AB"/>
+        <stop offset="45%" stop-color="#5A626A"/>
+        <stop offset="100%" stop-color="#4A5158"/>
+      </linearGradient>
+      <radialGradient id="grad-idle-bl" cx="18%" cy="90%" r="62%">
+        <stop offset="0%" stop-color="#2B3035" stop-opacity="0.92"/>
+        <stop offset="65%" stop-color="#2B3035" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#2B3035" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="grad-idle-br" cx="84%" cy="88%" r="52%">
+        <stop offset="0%" stop-color="#6C757D" stop-opacity="0.88"/>
+        <stop offset="100%" stop-color="#6C757D" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- 共用金屬外框群組 -->
+      <g id="shared-frame">
+        <use href="#shape-tri-outer" fill="url(#grad-metal-outer)" stroke="#14171C" stroke-width="1.5" stroke-linejoin="round"/>
+        <use href="#shape-tri-outer" fill="url(#grad-metal-shadow)"/>
+        <use href="#shape-tri-inner" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="1.5" stroke-linejoin="round"/>
+      </g>
+
+      <!-- 共用三項白色升級裝飾（左下星芒、環繞軌跡、右下向上箭頭） -->
+      <g id="shared-deco" fill="#FFFFFF">
+        <!-- 1. 左下銳利四角星芒 -->
+        <path d="M 35,70 L 36.9,75.8 L 42.6,77.6 L 36.9,79.4 L 35,85.2 L 33.1,79.4 L 27.4,77.6 L 33.1,75.8 Z"/>
+        <!-- 2. 左下斜向右上方環繞月牙軌道 -->
+        <path d="M 29,87.5 C 36,96 71,88 83.5,73.5 C 85,71.8 81.8,70.2 79.4,72.4 C 68.2,82.8 40.5,89.2 33.2,84.4 C 30.8,82.8 27.4,85.6 29,87.5 Z"/>
+        <!-- 3. 右下實心向上箭頭 -->
+        <path d="M 81.5,69.5 L 90.5,81 L 85.2,81 L 85.2,93.5 L 77.8,93.5 L 77.8,81 L 72.5,81 Z"/>
+      </g>
+
+      <!-- 紅色指示物：緊握拳頭 -->
+      <symbol id="token-red" viewBox="0 0 120 120">
+        <use href="#shared-frame"/>
+        <use href="#shape-tri-inner" fill="url(#grad-red-base)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-red-bl)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-red-br)"/>
+        <!-- 拳頭主體（以鏤空/分段形成暗色縫隙） -->
+        <g fill="#FFFFFF">
+          <!-- 四根並列垂直手指 -->
+          <rect x="44" y="42" width="6.2" height="16.5" rx="1.6"/>
+          <rect x="51.6" y="39.5" width="6.2" height="19" rx="1.6"/>
+          <rect x="59.2" y="40.5" width="6.2" height="18" rx="1.6"/>
+          <rect x="66.8" y="43" width="6.2" height="15.5" rx="1.6"/>
+          <!-- 向內彎折的大拇指 -->
+          <path d="M 41.5,58.5 C 41.5,56.2 43.2,54.8 45.8,54.8 L 57.5,54.8 C 59.8,54.8 61.2,56.3 61.2,58.5 L 61.2,61.6 C 61.2,63.4 59.8,64.8 57.5,64.8 L 44.5,64.8 C 42.6,64.8 41.5,63.5 41.5,61.5 Z"/>
+          <!-- 掌心與手腕底座 -->
+          <path d="M 44,66.8 L 58,66.8 C 61.4,66.8 63.4,64.7 63.4,61.4 L 63.4,60.3 L 73,60.3 L 73,70.5 C 73,74.8 69.8,77.5 66,78.5 L 66,85.5 L 49.5,85.5 L 49.5,78.5 C 46,77.2 44,74.2 44,70.2 Z"/>
+        </g>
+        <use href="#shared-deco"/>
+      </symbol>
+
+      <!-- 藍色指示物：機甲盾牌 -->
+      <symbol id="token-blue" viewBox="0 0 120 120">
+        <use href="#shared-frame"/>
+        <use href="#shape-tri-inner" fill="url(#grad-blue-base)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-blue-bl)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-blue-br)"/>
+        <!-- 狹長六角棺材狀盾牌（evenodd 鏤空露出藍色底色） -->
+        <path fill="#FFFFFF" fill-rule="evenodd" d="
+          M 51.5,41 L 65.5,41 L 70,56.5 L 64.5,85.5 L 52.5,85.5 L 47,56.5 Z
+          M 54.2,45.5 L 62.8,45.5 L 62.8,48.2 L 54.2,48.2 Z
+          M 54.2,51.2 A 1.3,1.3 0 1,0 56.8,51.2 A 1.3,1.3 0 1,0 54.2,51.2 Z
+          M 60.2,51.2 A 1.3,1.3 0 1,0 62.8,51.2 A 1.3,1.3 0 1,0 60.2,51.2 Z
+          M 58.5,56.5 L 60.6,64.8 L 65,67 L 60.6,69.2 L 58.5,77.5 L 56.4,69.2 L 52,67 L 56.4,64.8 Z
+        "/>
+        <use href="#shared-deco"/>
+      </symbol>
+
+      <!-- 綠色指示物：三道推進箭翼紋 -->
+      <symbol id="token-green" viewBox="0 0 120 120">
+        <use href="#shared-frame"/>
+        <use href="#shape-tri-inner" fill="url(#grad-green-base)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-green-bl)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-green-br)"/>
+        <!-- 向右指的三道平行折線，寬度由左至右遞增 -->
+        <g fill="#FFFFFF">
+          <!-- 左（最細） -->
+          <polygon points="41,47 45.2,47 50.8,65 45.2,83 41,83 46.6,65"/>
+          <!-- 中（中等） -->
+          <polygon points="48.2,47 54.8,47 60.4,65 54.8,83 48.2,83 53.8,65"/>
+          <!-- 右（最寬實心箭翼塊） -->
+          <polygon points="57.8,47 68.5,47 74.5,65 68.5,83 57.8,83 63.4,65"/>
+        </g>
+        <use href="#shared-deco"/>
+      </symbol>
+
+      <!-- 灰色待機指示物：幾何問號 -->
+      <symbol id="token-idle" viewBox="0 0 120 120">
+        <use href="#shared-frame"/>
+        <use href="#shape-tri-inner" fill="url(#grad-idle-base)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-idle-bl)"/>
+        <use href="#shape-tri-inner" fill="url(#grad-idle-br)"/>
+        <!-- 粗體幾何方塊風格問號 -->
+        <g fill="#FFFFFF">
+          <path d="M 45,45 L 70,45 L 70,63.5 L 61.8,63.5 L 61.8,71 L 52.8,71 L 52.8,56 L 60.8,56 L 60.8,52.8 L 54,52.8 L 54,57 L 45,57 Z"/>
+          <rect x="52.8" y="76" width="9" height="9"/>
+        </g>
+        <use href="#shared-deco"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="app-container">
+    <div style="display:flex;justify-content:flex-start;margin-bottom:-6px;">
+      <a href="./index.html" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--text-secondary);text-decoration:none;padding:4px 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-card);">← 返回首頁</a>
+    </div>
+    <!-- 1. 標題列 -->
+    <header class="app-header">
+      <h1 class="app-title">升級指示物抽取器</h1>
+      <p class="app-subtitle">不放回實體袋抽樣 · 紀錄自動儲存</p>
+    </header>
+
+    <!-- 2. 主結果顯示區 -->
+    <section class="stage-section" aria-label="最新抽取結果">
+      <div id="stageCard" class="stage-card" data-type="idle">
+        <span id="stageBadge" class="stage-badge">尚未抽取</span>
+        <div class="stage-token-wrap">
+          <svg class="stage-token-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <use id="stageTokenUse" href="#token-idle"></use>
+          </svg>
+        </div>
+        <h2 id="stageName" class="stage-name">待抽取</h2>
+        <p id="stageMeta" class="stage-meta">點擊下方按鈕開始抽取</p>
+      </div>
+      <div class="toast-slot">
+        <div id="toastMessage" class="toast-message" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 3. 主要操作區 -->
+    <section class="controls-section" aria-label="抽取操作">
+      <button id="btnDraw" type="button" class="btn-draw">抽取指示物（剩餘 24 / 24）</button>
+      <div class="secondary-controls">
+        <button id="btnUndo" type="button" class="btn-secondary" disabled>復原上一筆</button>
+        <button id="btnReset" type="button" class="btn-danger" disabled>重置紀錄</button>
+      </div>
+    </section>
+
+    <!-- 4. 庫存狀態與上限設定區 -->
+    <section class="inventory-grid" aria-label="指示物庫存與上限設定">
+      <!-- 紅色 -->
+      <article class="stock-card" data-type="red" id="card-red">
+        <div class="stock-header">
+          <svg class="stock-icon" viewBox="0 0 120 120" aria-hidden="true">
+            <use href="#token-red"></use>
+          </svg>
+          <span class="stock-name">紅色</span>
+        </div>
+        <span class="stock-status-badge" id="badge-red">已抽完</span>
+        <div class="stock-remaining-row">
+          <span class="stock-remaining-value" id="rem-red">8</span>
+          <span class="stock-remaining-label">剩餘</span>
+        </div>
+        <div class="stock-detail" id="detail-red">已抽 0 / 上限 8</div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="bar-red"></div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" id="dec-red" data-action="dec" data-type="red" aria-label="減少紅色上限">−</button>
+          <input type="number" inputmode="numeric" class="stepper-input" id="input-red" data-type="red" min="0" max="999" value="8" aria-label="紅色數量上限">
+          <button type="button" class="stepper-btn" id="inc-red" data-action="inc" data-type="red" aria-label="增加紅色上限">+</button>
+        </div>
+      </article>
+
+      <!-- 藍色 -->
+      <article class="stock-card" data-type="blue" id="card-blue">
+        <div class="stock-header">
+          <svg class="stock-icon" viewBox="0 0 120 120" aria-hidden="true">
+            <use href="#token-blue"></use>
+          </svg>
+          <span class="stock-name">藍色</span>
+        </div>
+        <span class="stock-status-badge" id="badge-blue">已抽完</span>
+        <div class="stock-remaining-row">
+          <span class="stock-remaining-value" id="rem-blue">8</span>
+          <span class="stock-remaining-label">剩餘</span>
+        </div>
+        <div class="stock-detail" id="detail-blue">已抽 0 / 上限 8</div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="bar-blue"></div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" id="dec-blue" data-action="dec" data-type="blue" aria-label="減少藍色上限">−</button>
+          <input type="number" inputmode="numeric" class="stepper-input" id="input-blue" data-type="blue" min="0" max="999" value="8" aria-label="藍色數量上限">
+          <button type="button" class="stepper-btn" id="inc-blue" data-action="inc" data-type="blue" aria-label="增加藍色上限">+</button>
+        </div>
+      </article>
+
+      <!-- 綠色 -->
+      <article class="stock-card" data-type="green" id="card-green">
+        <div class="stock-header">
+          <svg class="stock-icon" viewBox="0 0 120 120" aria-hidden="true">
+            <use href="#token-green"></use>
+          </svg>
+          <span class="stock-name">綠色</span>
+        </div>
+        <span class="stock-status-badge" id="badge-green">已抽完</span>
+        <div class="stock-remaining-row">
+          <span class="stock-remaining-value" id="rem-green">8</span>
+          <span class="stock-remaining-label">剩餘</span>
+        </div>
+        <div class="stock-detail" id="detail-green">已抽 0 / 上限 8</div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="bar-green"></div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" id="dec-green" data-action="dec" data-type="green" aria-label="減少綠色上限">−</button>
+          <input type="number" inputmode="numeric" class="stepper-input" id="input-green" data-type="green" min="0" max="999" value="8" aria-label="綠色數量上限">
+          <button type="button" class="stepper-btn" id="inc-green" data-action="inc" data-type="green" aria-label="增加綠色上限">+</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. 抽取紀錄區 -->
+    <section class="history-section" aria-label="抽取紀錄">
+      <div class="history-header">
+        <h2 class="history-title">抽取紀錄</h2>
+        <span id="historyCount" class="history-count">共 0 筆</span>
+      </div>
+      <ul id="historyList" class="history-list">
+        <li class="history-empty">尚無抽取紀錄</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- 自訂重置確認對話框 -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle" aria-describedby="resetModalBody">
+    <div class="modal-dialog">
+      <h3 id="resetModalTitle" class="modal-title">確認重置紀錄</h3>
+      <p id="resetModalBody" class="modal-body">確定要清除所有抽取紀錄嗎？目前的數量上限設定將會保留。</p>
+      <div class="modal-actions">
+        <button id="btnModalCancel" type="button" class="btn-modal-cancel">取消</button>
+        <button id="btnModalConfirm" type="button" class="btn-modal-confirm">確定清除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         常數定義
+         ========================================= */
+      const STORAGE_KEY = 'upgrade_token_drawer_state_v1';
+      const STATE_VERSION = 1;
+      const TOKEN_TYPES = ['red', 'blue', 'green'];
+      const DEFAULT_LIMIT = 8;
+      const MAX_LIMIT = 999;
+      const ANIMATION_MS = 280;
+      const TOAST_MS = 2500;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const TOKEN_META = {
+        red: { name: '紅色（拳頭）', shortName: '紅色', symbol: '#token-red' },
+        blue: { name: '藍色（盾牌）', shortName: '藍色', symbol: '#token-blue' },
+        green: { name: '綠色（推進）', shortName: '綠色', symbol: '#token-green' },
+        idle: { name: '待抽取', shortName: '待抽取', symbol: '#token-idle' }
+      };
+
+      /* =========================================
+         狀態（單一資料來源）
+         ========================================= */
+      let state = createDefaultState();
+      let isAnimating = false;
+      let toastTimer = null;
+      let animTimer = null;
+
+      /* =========================================
+         DOM 參照
+         ========================================= */
+      const dom = {
+        stageCard: document.getElementById('stageCard'),
+        stageBadge: document.getElementById('stageBadge'),
+        stageTokenUse: document.getElementById('stageTokenUse'),
+        stageName: document.getElementById('stageName'),
+        stageMeta: document.getElementById('stageMeta'),
+        toastMessage: document.getElementById('toastMessage'),
+        btnDraw: document.getElementById('btnDraw'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnReset: document.getElementById('btnReset'),
+        historyCount: document.getElementById('historyCount'),
+        historyList: document.getElementById('historyList'),
+        resetModal: document.getElementById('resetModal'),
+        btnModalCancel: document.getElementById('btnModalCancel'),
+        btnModalConfirm: document.getElementById('btnModalConfirm'),
+        cards: {}
+      };
+
+      TOKEN_TYPES.forEach(function (type) {
+        dom.cards[type] = {
+          card: document.getElementById('card-' + type),
+          badge: document.getElementById('badge-' + type),
+          rem: document.getElementById('rem-' + type),
+          detail: document.getElementById('detail-' + type),
+          bar: document.getElementById('bar-' + type),
+          dec: document.getElementById('dec-' + type),
+          input: document.getElementById('input-' + type),
+          inc: document.getElementById('inc-' + type)
+        };
+      });
+
+      /* =========================================
+         工具函式
+         ========================================= */
+      function createDefaultState() {
+        return {
+          version: STATE_VERSION,
+          limits: {
+            red: DEFAULT_LIMIT,
+            blue: DEFAULT_LIMIT,
+            green: DEFAULT_LIMIT
+          },
+          history: []
+        };
+      }
+
+      function pad2(num) {
+        return num < 10 ? '0' + num : String(num);
+      }
+
+      function formatTime(date) {
+        return pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
+      }
+
+      function formatSeq(id) {
+        return id < 100 ? '#' + pad2(id) : '#' + String(id);
+      }
+
+      function showToast(message) {
+        dom.toastMessage.textContent = message;
+        dom.toastMessage.classList.add('is-visible');
+        if (toastTimer !== null) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          dom.toastMessage.classList.remove('is-visible');
+          toastTimer = null;
+        }, TOAST_MS);
+      }
+
+      /* =========================================
+         localStorage 讀寫與啟動修復
+         ========================================= */
+      function loadState() {
+        let raw = null;
+        try {
+          raw = window.localStorage.getItem(STORAGE_KEY);
+        } catch (err) {
+          return createDefaultState();
+        }
+
+        if (!raw) {
+          return createDefaultState();
+        }
+
+        let parsed = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (err) {
+          return createDefaultState();
+        }
+
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return createDefaultState();
+        }
+
+        // 1. 過濾並修復 history
+        const repairedHistory = [];
+        if (Array.isArray(parsed.history)) {
+          for (let i = 0; i < parsed.history.length; i++) {
+            const item = parsed.history[i];
+            if (item && typeof item === 'object' && TOKEN_TYPES.indexOf(item.type) !== -1) {
+              repairedHistory.push({
+                id: repairedHistory.length + 1,
+                type: item.type,
+                timestamp: typeof item.timestamp === 'string' && item.timestamp.trim() !== ''
+                  ? item.timestamp
+                  : '--:--:--'
+              });
+            }
+          }
+        }
+
+        // 2. 計算已抽數
+        const drawnCounts = { red: 0, blue: 0, green: 0 };
+        repairedHistory.forEach(function (item) {
+          drawnCounts[item.type] += 1;
+        });
+
+        // 3. 驗證 limits 並強制校正 limits[type] >= drawnCounts[type]
+        const repairedLimits = {};
+        const rawLimits = parsed.limits && typeof parsed.limits === 'object' ? parsed.limits : {};
+        TOKEN_TYPES.forEach(function (type) {
+          const val = Number(rawLimits[type]);
+          let clean = Number.isFinite(val) ? Math.floor(val) : DEFAULT_LIMIT;
+          if (clean < 0) clean = 0;
+          if (clean > MAX_LIMIT) clean = MAX_LIMIT;
+          if (clean < drawnCounts[type]) {
+            clean = drawnCounts[type];
+          }
+          repairedLimits[type] = clean;
+        });
+
+        return {
+          version: STATE_VERSION,
+          limits: repairedLimits,
+          history: repairedHistory
+        };
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // 忽略無痕模式或空間不足錯誤，維持記憶體運作
+        }
+      }
+
+      /* =========================================
+         衍生狀態計算（純函式）
+         ========================================= */
+      function getDerivedState() {
+        const drawnCounts = { red: 0, blue: 0, green: 0 };
+        for (let i = 0; i < state.history.length; i++) {
+          drawnCounts[state.history[i].type] += 1;
+        }
+
+        const remainingCounts = {
+          red: Math.max(0, state.limits.red - drawnCounts.red),
+          blue: Math.max(0, state.limits.blue - drawnCounts.blue),
+          green: Math.max(0, state.limits.green - drawnCounts.green)
+        };
+
+        const totalLimit = state.limits.red + state.limits.blue + state.limits.green;
+        const totalDrawn = state.history.length;
+        const totalRemaining = remainingCounts.red + remainingCounts.blue + remainingCounts.green;
+        const latestRecord = state.history.length > 0 ? state.history[state.history.length - 1] : null;
+
+        return {
+          drawnCounts: drawnCounts,
+          remainingCounts: remainingCounts,
+          totalLimit: totalLimit,
+          totalDrawn: totalDrawn,
+          totalRemaining: totalRemaining,
+          latestRecord: latestRecord
+        };
+      }
+
+      /* =========================================
+         核心業務邏輯
+         ========================================= */
+      function handleDraw() {
+        const derived = getDerivedState();
+        if (isAnimating || derived.totalRemaining <= 0) {
+          return;
+        }
+
+        // 不放回實體袋抽樣（依剩餘數加權）
+        const r = Math.floor(Math.random() * derived.totalRemaining);
+        let selectedType = 'green';
+        if (r < derived.remainingCounts.red) {
+          selectedType = 'red';
+        } else if (r < derived.remainingCounts.red + derived.remainingCounts.blue) {
+          selectedType = 'blue';
+        }
+
+        const record = {
+          id: state.history.length + 1,
+          type: selectedType,
+          timestamp: formatTime(new Date())
+        };
+
+        state.history.push(record);
+        saveState();
+
+        isAnimating = true;
+        render();
+        triggerStageAnimation();
+
+        if (animTimer !== null) {
+          clearTimeout(animTimer);
+        }
+        animTimer = setTimeout(function () {
+          isAnimating = false;
+          animTimer = null;
+          render();
+        }, ANIMATION_MS);
+      }
+
+      function triggerStageAnimation() {
+        dom.stageCard.classList.remove('is-popping');
+        // 讀取 offsetWidth 強制瀏覽器 reflow，確保連續同色也能重播動畫
+        void dom.stageCard.offsetWidth;
+        dom.stageCard.classList.add('is-popping');
+      }
+
+      function updateLimit(type, rawValue) {
+        if (isAnimating) return;
+
+        const derived = getDerivedState();
+        const minAllowed = derived.drawnCounts[type];
+        const currentLimit = state.limits[type];
+        const inputEl = dom.cards[type].input;
+
+        const trimmed = String(rawValue).trim();
+        if (trimmed === '') {
+          inputEl.value = String(currentLimit);
+          return;
+        }
+
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          inputEl.value = String(currentLimit);
+          return;
+        }
+
+        let nextLimit = Math.floor(parsed);
+        if (nextLimit < minAllowed) {
+          nextLimit = minAllowed;
+          showToast(TOKEN_META[type].shortName + '已抽出 ' + minAllowed + ' 個，上限不可低於 ' + minAllowed);
+        } else if (nextLimit > MAX_LIMIT) {
+          nextLimit = MAX_LIMIT;
+          showToast('單一種類上限最高為 ' + MAX_LIMIT);
+        }
+
+        state.limits[type] = nextLimit;
+        inputEl.value = String(nextLimit);
+        saveState();
+        render();
+      }
+
+      function handleStep(type, delta) {
+        if (isAnimating) return;
+        const nextVal = state.limits[type] + delta;
+        updateLimit(type, nextVal);
+      }
+
+      function handleUndo() {
+        if (isAnimating || state.history.length === 0) return;
+        state.history.pop();
+        saveState();
+        render();
+      }
+
+      function openResetModal() {
+        if (isAnimating || state.history.length === 0) return;
+        dom.resetModal.classList.add('is-open');
+        dom.btnModalCancel.focus();
+      }
+
+      function closeResetModal() {
+        dom.resetModal.classList.remove('is-open');
+        dom.btnReset.focus();
+      }
+
+      function confirmReset() {
+        dom.resetModal.classList.remove('is-open');
+        if (isAnimating) return;
+        state.history = [];
+        saveState();
+        render();
+        showToast('已清除所有抽取紀錄，數量上限已保留');
+      }
+
+      /* =========================================
+         畫面渲染（安全 DOM 操作，無 innerHTML）
+         ========================================= */
+      function createSvgUse(symbolId, className) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 120 120');
+        svg.setAttribute('aria-hidden', 'true');
+        if (className) {
+          svg.setAttribute('class', className);
+        }
+        const use = document.createElementNS(SVG_NS, 'use');
+        use.setAttribute('href', symbolId);
+        svg.appendChild(use);
+        return svg;
+      }
+
+      function render() {
+        const derived = getDerivedState();
+
+        // 1. 主結果顯示區
+        if (derived.latestRecord) {
+          const rec = derived.latestRecord;
+          const meta = TOKEN_META[rec.type];
+          dom.stageCard.setAttribute('data-type', rec.type);
+          dom.stageBadge.textContent = '第 ' + rec.id + ' 抽';
+          dom.stageTokenUse.setAttribute('href', meta.symbol);
+          dom.stageName.textContent = meta.name;
+          dom.stageMeta.textContent = rec.timestamp;
+        } else {
+          dom.stageCard.setAttribute('data-type', 'idle');
+          dom.stageBadge.textContent = '尚未抽取';
+          dom.stageTokenUse.setAttribute('href', TOKEN_META.idle.symbol);
+          dom.stageName.textContent = TOKEN_META.idle.name;
+          dom.stageMeta.textContent = '點擊下方按鈕開始抽取';
+        }
+
+        // 2. 主要操作區
+        if (derived.totalLimit === 0) {
+          dom.btnDraw.textContent = '請先設定數量上限';
+          dom.btnDraw.disabled = true;
+        } else if (derived.totalRemaining === 0) {
+          dom.btnDraw.textContent = '已全部抽完（0 / ' + derived.totalLimit + '）';
+          dom.btnDraw.disabled = true;
+        } else {
+          dom.btnDraw.textContent = '抽取指示物（剩餘 ' + derived.totalRemaining + ' / ' + derived.totalLimit + '）';
+          dom.btnDraw.disabled = isAnimating;
+        }
+
+        const hasHistory = state.history.length > 0;
+        dom.btnUndo.disabled = isAnimating || !hasHistory;
+        dom.btnReset.disabled = isAnimating || !hasHistory;
+
+        // 3. 庫存狀態卡片
+        TOKEN_TYPES.forEach(function (type) {
+          const c = dom.cards[type];
+          const limit = state.limits[type];
+          const drawn = derived.drawnCounts[type];
+          const rem = derived.remainingCounts[type];
+
+          c.rem.textContent = String(rem);
+          c.detail.textContent = '已抽 ' + drawn + ' / 上限 ' + limit;
+
+          const pct = limit === 0 ? 0 : (rem / limit) * 100;
+          c.bar.style.width = pct + '%';
+
+          if (rem === 0) {
+            c.card.classList.add('is-depleted');
+            c.badge.textContent = limit === 0 ? '未啟用' : '已抽完';
+            c.badge.classList.add('is-shown');
+          } else {
+            c.card.classList.remove('is-depleted');
+            c.badge.classList.remove('is-shown');
+          }
+
+          c.input.min = String(drawn);
+          // 僅在輸入框未聚焦時同步數值，避免干擾使用者編輯
+          if (document.activeElement !== c.input) {
+            c.input.value = String(limit);
+          }
+          c.input.disabled = isAnimating;
+          c.dec.disabled = isAnimating || limit <= drawn;
+          c.inc.disabled = isAnimating || limit >= MAX_LIMIT;
+        });
+
+        // 4. 抽取紀錄列表（時間倒序）
+        dom.historyCount.textContent = '共 ' + derived.totalDrawn + ' 筆';
+        const frag = document.createDocumentFragment();
+
+        if (!hasHistory) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'history-empty';
+          emptyLi.textContent = '尚無抽取紀錄';
+          frag.appendChild(emptyLi);
+        } else {
+          for (let i = state.history.length - 1; i >= 0; i--) {
+            const item = state.history[i];
+            const meta = TOKEN_META[item.type];
+
+            const li = document.createElement('li');
+            li.className = 'history-item';
+
+            const seq = document.createElement('span');
+            seq.className = 'history-seq';
+            seq.textContent = formatSeq(item.id);
+
+            const icon = createSvgUse(meta.symbol, 'history-icon');
+
+            const name = document.createElement('span');
+            name.className = 'history-name';
+            name.textContent = meta.name;
+
+            const time = document.createElement('span');
+            time.className = 'history-time';
+            time.textContent = item.timestamp;
+
+            li.appendChild(seq);
+            li.appendChild(icon);
+            li.appendChild(name);
+            li.appendChild(time);
+            frag.appendChild(li);
+          }
+        }
+
+        dom.historyList.replaceChildren(frag);
+      }
+
+      /* =========================================
+         事件繫結
+         ========================================= */
+      function bindEvents() {
+        dom.btnDraw.addEventListener('click', handleDraw);
+        dom.btnUndo.addEventListener('click', handleUndo);
+        dom.btnReset.addEventListener('click', openResetModal);
+
+        dom.btnModalCancel.addEventListener('click', closeResetModal);
+        dom.btnModalConfirm.addEventListener('click', confirmReset);
+        dom.resetModal.addEventListener('click', function (e) {
+          if (e.target === dom.resetModal) {
+            closeResetModal();
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && dom.resetModal.classList.contains('is-open')) {
+            closeResetModal();
+          }
+        });
+
+        TOKEN_TYPES.forEach(function (type) {
+          const c = dom.cards[type];
+
+          c.dec.addEventListener('click', function () {
+            handleStep(type, -1);
+          });
+
+          c.inc.addEventListener('click', function () {
+            handleStep(type, 1);
+          });
+
+          // 禁止在 input 事件中覆寫輸入內容；改於 change / blur / Enter 驗證
+          c.input.addEventListener('change', function () {
+            updateLimit(type, c.input.value);
+          });
+
+          c.input.addEventListener('blur', function () {
+            updateLimit(type, c.input.value);
+          });
+
+          c.input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+              c.input.blur();
+            }
+          });
+        });
+      }
+
+      /* =========================================
+         初始化
+         ========================================= */
+      state = loadState();
+      saveState();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
