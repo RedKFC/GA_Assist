@@ -730,6 +730,81 @@
           boundary:        { a: '8,2', t: '10,2' },
           enemy_same:      { a: '9,13', t: '9,15', enemies: ['9,14'] },
         }
+      },
+      {
+        id: 'DX01-2',
+        name: '幽靈殖民地（DX01-2）',
+        cols: 19, evenRows: 18, oddRows: 17,
+        theme: {
+          boardBg: '#2a2216', boardStroke: '#8c734b',
+          h0Fill: '#9d7b46', h0Stroke: '#c6a76f',
+          h1Fill: '#4a3623', h1Stroke: '#d4b47c', h1Inner: '#8a6c45',
+          h2Fill: '#241911', h2Stroke: '#f0d49a', h2Inner: '#b38d53',
+          coordH0: '#fef6e4', coordHigh: '#fdecc8',
+        },
+        elev2: [[3,9],[6,12],[8,7],[9,7],[9,8],[9,9],[10,10],[12,5],[15,7]],
+        elev1: [
+          [0,7],[0,8],[0,9],[0,10],[0,11],[1,5],[2,6],[2,13],[2,14],[3,6],[3,10],[3,12],[3,13],
+          [4,3],[5,3],[5,12],[6,4],[7,7],[8,8],[8,9],[8,10],[8,14],[9,5],[9,11],
+          [10,3],[10,7],[10,8],[10,9],[11,9],[12,13],[13,4],[13,13],[14,14],
+          [15,3],[15,4],[15,6],[15,10],[16,3],[16,4],[16,11],[17,11],
+          [18,6],[18,7],[18,8],[18,9],[18,10]
+        ],
+        features: {
+          '8,0':  { type: 'base', team: 'red', label: '紅母艦' },
+          '8,1':  { type: 'base', team: 'red', label: '紅母艦' },
+          '8,2':  { type: 'base', team: 'red', label: '紅母艦' },
+          '10,15':{ type: 'base', team: 'blue', label: '藍母艦' },
+          '10,16':{ type: 'base', team: 'blue', label: '藍母艦' },
+          '10,17':{ type: 'base', team: 'blue', label: '藍母艦' },
+          '9,16': { type: 'base', team: 'blue', label: '藍母艦' },
+          '11,16':{ type: 'base', team: 'blue', label: '藍母艦' },
+          '0,7':  { type: 'garrison', team: 'red', label: '紅據點' },
+          '6,4':  { type: 'garrison', team: 'red', label: '紅據點' },
+          '6,12': { type: 'garrison', team: 'red', label: '紅據點' },
+          '8,14': { type: 'garrison', team: 'red', label: '紅據點' },
+          '9,10': { type: 'garrison', team: 'red', label: '紅據點' },
+          '14,14':{ type: 'garrison', team: 'red', label: '紅據點' },
+          '15,2': { type: 'garrison', team: 'red', label: '紅據點' },
+          '15,7': { type: 'garrison', team: 'red', label: '紅據點' },
+          '16,11':{ type: 'garrison', team: 'red', label: '紅據點' },
+          '18,13':{ type: 'garrison', team: 'red', label: '紅據點' },
+          '0,4':  { type: 'garrison', team: 'blue', label: '藍據點' },
+          '2,6':  { type: 'garrison', team: 'blue', label: '藍據點' },
+          '3,9':  { type: 'garrison', team: 'blue', label: '藍據點' },
+          '3,14': { type: 'garrison', team: 'blue', label: '藍據點' },
+          '4,3':  { type: 'garrison', team: 'blue', label: '藍據點' },
+          '9,6':  { type: 'garrison', team: 'blue', label: '藍據點' },
+          '10,3': { type: 'garrison', team: 'blue', label: '藍據點' },
+          '12,5': { type: 'garrison', team: 'blue', label: '藍據點' },
+          '12,13':{ type: 'garrison', team: 'blue', label: '藍據點' },
+          '18,10':{ type: 'garrison', team: 'blue', label: '藍據點' },
+          '2,13': { type: 'upgrade', label: '升級' },
+          '3,6':  { type: 'upgrade', label: '升級' },
+          '5,8':  { type: 'upgrade', label: '升級' },
+          '9,5':  { type: 'upgrade', label: '升級' },
+          '9,8':  { type: 'upgrade', label: '升級' },
+          '9,11': { type: 'upgrade', label: '升級' },
+          '13,8': { type: 'upgrade', label: '升級' },
+          '15,10':{ type: 'upgrade', label: '升級' },
+          '16,4': { type: 'upgrade', label: '升級' },
+          '7,9':  { type: 'objective', num: '1', label: '目標 1' },
+          '11,7': { type: 'objective', num: '2', label: '目標 2' },
+          '0,9':  { type: 'objective', num: '3', label: '目標 3' },
+          '18,8': { type: 'objective', num: '4', label: '目標 4' },
+          '3,10': { type: 'energy', label: '能量' },
+          '15,6': { type: 'energy', label: '能量' },
+          '8,7':  { type: 'interaction', label: '互動點' },
+          '10,10':{ type: 'interaction', label: '互動點' },
+        },
+        presets: {
+          adjacent:        { a: '9,8', t: '9,7' },
+          high_blocks_low: { a: '7,6', t: '7,8' },
+          over_mid:        { a: '8,7', t: '3,9' },
+          cliff_block:     { a: '9,7', t: '9,10' },
+          boundary:        { a: '9,7', t: '7,7' },
+          enemy_same:      { a: '5,7', t: '5,9', enemies: ['5,8'] },
+        }
       }
     ];
     const MAPS_BY_ID = new Map(MAPS.map(m => [m.id, m]));
@@ -1019,6 +1094,11 @@
         g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 15), fill: '#713f12', stroke: '#fde047', 'stroke-width': '2', opacity: '0.95' }));
         const txt = svgEl('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle', fill: '#fef9c3', 'font-size': '12', 'font-weight': '800' });
         txt.textContent = '指';
+        g.appendChild(txt);
+      } else if (feat.type === 'interaction') {
+        g.appendChild(svgEl('polygon', { points: hexPoints(cx, cy, 14), fill: '#334155', stroke: '#e2e8f0', 'stroke-width': '1.8', opacity: '0.94' }));
+        const txt = svgEl('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': '12', 'font-weight': '800' });
+        txt.textContent = '互';
         g.appendChild(txt);
       }
       return g;
