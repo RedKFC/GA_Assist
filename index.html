@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GundamAssemble輔助工具</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
   <style>
     :root {
       --bg-page: #121418;
@@ -41,7 +42,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px 16px 36px;
+      padding: 20px 16px 32px;
       background-image:
         radial-gradient(circle at 20% 15%, rgba(47, 124, 246, 0.12), transparent 42%),
         radial-gradient(circle at 80% 85%, rgba(0, 180, 240, 0.10), transparent 42%);
@@ -57,34 +58,33 @@
 
     .hero {
       text-align: center;
-      padding: 8px 4px 4px;
+      padding: 4px 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--accent-cyan);
-      background: rgba(0, 180, 240, 0.10);
-      border: 1px solid rgba(0, 180, 240, 0.28);
-      border-radius: 999px;
-      padding: 4px 12px;
+    .hero-logo {
+      width: 168px;
+      max-width: 52vw;
+      height: auto;
+      display: block;
       margin-bottom: 12px;
+      filter: drop-shadow(0 8px 22px rgba(0, 180, 240, 0.22));
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .hero h1 {
       margin: 0;
-      font-size: clamp(1.5rem, 5vw, 1.95rem);
+      font-size: clamp(1.45rem, 5vw, 1.9rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       line-height: 1.25;
     }
 
     .hero p {
-      margin: 8px 0 0;
+      margin: 6px 0 0;
       font-size: 14px;
       color: var(--text-secondary);
     }
@@ -207,7 +207,7 @@
 <body>
   <main class="container">
     <header class="hero">
-      <div class="hero-badge">GUNDAM ASSEMBLE · TOOLKIT</div>
+      <img class="hero-logo" src="./logo.png" alt="Gundam Assemble 標誌" />
       <h1>GundamAssemble輔助工具</h1>
       <p>請選擇要使用的對戰輔助功能</p>
     </header>
