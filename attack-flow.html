@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <title>戰鬥攻擊流程圖 · GundamAssemble輔助工具</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #f8f9fb;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    body {
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      padding: clamp(5px, 1dvh, 12px) clamp(8px, 2.5vw, 16px) clamp(6px, 1.1dvh, 14px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .title-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      min-height: clamp(24px, 3.2dvh, 34px);
+      margin-bottom: clamp(4px, 0.8dvh, 9px);
+    }
+
+    .home-link {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .home-link:hover {
+      background: #f3f4f6;
+      border-color: #9ca3af;
+    }
+
+    .title-bar h1 {
+      margin: 0;
+      font-size: clamp(16px, 2.35dvh, 24px);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+      color: #111827;
+    }
+
+    .rule-box {
+      flex-shrink: 0;
+      background: #fef8e6;
+      border: 1.2px solid #eed99f;
+      border-radius: 8px;
+      padding: clamp(4px, 0.75dvh, 9px) clamp(8px, 2.2vw, 16px);
+      text-align: center;
+      margin-bottom: clamp(4px, 0.8dvh, 10px);
+    }
+
+    .rule-title {
+      font-size: clamp(11px, 1.55dvh, 14px);
+      font-weight: 700;
+      color: #1f2937;
+      line-height: 1.25;
+    }
+
+    .rule-body {
+      margin-top: 1px;
+      font-size: clamp(10px, min(1.38dvh, 3.2vw), 13px);
+      font-weight: 500;
+      color: #374151;
+      line-height: 1.32;
+    }
+
+    .flow {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .node {
+      flex-shrink: 0;
+      max-width: 100%;
+      padding: clamp(2.5px, 0.52dvh, 6px) clamp(11px, 3.2vw, 20px);
+      border-radius: 7px;
+      border: 1.2px solid #bec5cf;
+      background: #ffffff;
+      color: #111827;
+      text-align: center;
+      box-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .node.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.2);
+    }
+
+    .node-start {
+      border-radius: 999px;
+      background: #dce6f9;
+      border: 1.5px solid #6b84b5;
+      padding: clamp(3px, 0.58dvh, 6.5px) clamp(16px, 4.5vw, 26px);
+    }
+
+    .node-timing {
+      background: #eff2f7;
+      border-color: #b7c0ce;
+    }
+
+    .node-end {
+      border-radius: 999px;
+      background: #e1eaee;
+      border: 1.5px solid #5c717b;
+      padding: clamp(3px, 0.58dvh, 6.5px) clamp(16px, 4.5vw, 26px);
+    }
+
+    .node-main {
+      font-size: clamp(11px, min(1.62dvh, 3.6vw), 14.5px);
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .node-sub {
+      margin-top: 1px;
+      font-size: clamp(9.5px, min(1.32dvh, 3.05vw), 12.2px);
+      font-weight: 500;
+      color: #374151;
+      line-height: 1.18;
+      white-space: nowrap;
+    }
+
+    .arrow {
+      flex: 1 1 6px;
+      min-height: 6px;
+      max-height: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .arrow-stem {
+      width: 1.6px;
+      flex: 1;
+      min-height: 2px;
+      background: #475569;
+    }
+
+    .arrow-head {
+      width: 0;
+      height: 0;
+      border-left: 3.8px solid transparent;
+      border-right: 3.8px solid transparent;
+      border-top: 5.5px solid #475569;
+    }
+
+    @media (max-height: 540px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+
+      .page {
+        height: auto;
+        min-height: 100dvh;
+      }
+
+      .arrow {
+        flex: none;
+        height: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="title-bar">
+      <a class="home-link" href="./index.html" aria-label="返回首頁">← 首頁</a>
+      <h1>戰鬥攻擊流程圖</h1>
+    </header>
+
+    <section class="rule-box" aria-label="響應規則">
+      <div class="rule-title">💡 響應規則:</div>
+      <div class="rule-body">
+        雙方同時響應時，先結算攻擊方能力，再結算防守方；<br />
+        一步全部結算完，才進入下一步
+      </div>
+    </section>
+
+    <section class="flow" aria-label="戰鬥攻擊流程">
+      <div class="node node-start">
+        <div class="node-main">開始一次攻擊</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">1. 宣告進行攻擊</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">2. 選擇攻擊目標，確認射程與視線</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">3. 支付攻擊時間軸費用</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node node-timing">
+        <div class="node-main">4. 【攻擊擲骰前】響應時機</div>
+        <div class="node-sub">(先攻方 → 防守方)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">5. 擲出攻擊骰</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node node-timing">
+        <div class="node-main">6. 【攻擊擲骰後】響應時機</div>
+        <div class="node-sub">(先攻方 → 防守方)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">6a. 攻擊妨礙狀態觸發</div>
+        <div class="node-sub">(攻方擲骰後能力結算完畢後)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">7. 結算致命一擊效果</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">8. 結算傷害：命中數 - 護盾值</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">8a. 裝甲破損狀態觸發</div>
+        <div class="node-sub">(造成傷害時)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node">
+        <div class="node-main">8b. 生命值歸0單位被擊破</div>
+        <div class="node-sub">(造成傷害後)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node node-timing">
+        <div class="node-main">9. 【戰鬥傷害後】響應時機</div>
+        <div class="node-sub">(先攻方 → 防守方)</div>
+      </div>
+
+      <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
+
+      <div class="node node-end">
+        <div class="node-main">攻擊流程結束</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const nodes = document.querySelectorAll('.node');
+      nodes.forEach((node) => {
+        node.addEventListener('click', () => {
+          const wasActive = node.classList.contains('active');
+          nodes.forEach((n) => n.classList.remove('active'));
+          if (!wasActive) node.classList.add('active');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
