@@ -162,6 +162,22 @@
       white-space: nowrap;
     }
 
+    .node-main-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.4vw, 8px);
+      max-width: 100%;
+    }
+
+    .timing-icon {
+      height: clamp(14px, min(2.1dvh, 4.4vw), 21px);
+      width: auto;
+      display: block;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.14));
+    }
+
     .node-sub {
       margin-top: 1px;
       font-size: clamp(9.5px, min(1.32dvh, 3.05vw), 12.2px);
@@ -257,7 +273,10 @@
       <div class="arrow" aria-hidden="true"><span class="arrow-stem"></span><span class="arrow-head"></span></div>
 
       <div class="node node-timing">
-        <div class="node-main">4. 【攻擊擲骰前】響應時機</div>
+        <div class="node-main node-main-row">
+          <img class="timing-icon" src="./icon-before-roll.png" alt="アタックロール前" />
+          <span>4. 【攻擊擲骰前】響應時機</span>
+        </div>
         <div class="node-sub">(先攻方 → 防守方)</div>
       </div>
 
