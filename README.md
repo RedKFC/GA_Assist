@@ -4,6 +4,7 @@
 - **視線模擬器**：https://redkfc.github.io/GA_Assist/los.html
 - **攻擊流程圖**：https://redkfc.github.io/GA_Assist/attack-flow.html
 - **升級抽取器**：https://redkfc.github.io/GA_Assist/upgrade.html
+- **骰子期望值計算器**：https://redkfc.github.io/GA_Assist/dice.html
 
 ## 視線模擬器內建地圖
 - 沉睡的利維坦（ST01-1）

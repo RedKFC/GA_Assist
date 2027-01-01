@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GundamAssemble輔助工具</title>
-  <meta name="description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器。" />
+  <meta name="description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器、骰子期望值計算器。" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GundamAssemble輔助工具" />
   <meta property="og:title" content="GundamAssemble輔助工具" />
-  <meta property="og:description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器。" />
+  <meta property="og:description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器、骰子期望值計算器。" />
   <meta property="og:url" content="https://redkfc.github.io/GA_Assist/" />
   <meta property="og:image" content="https://redkfc.github.io/GA_Assist/og-image.jpg" />
   <meta property="og:image:secure_url" content="https://redkfc.github.io/GA_Assist/og-image.jpg" />
@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GundamAssemble輔助工具" />
-  <meta name="twitter:description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器。" />
+  <meta name="twitter:description" content="Gundam Assemble 對戰輔助工具：視線模擬器、攻擊流程圖、升級抽取器、骰子期望值計算器。" />
   <meta name="twitter:image" content="https://redkfc.github.io/GA_Assist/og-image.jpg" />
   <link rel="icon" type="image/png" href="./logo.png" />
   <style>
@@ -169,6 +169,12 @@
       color: #fbbf24;
     }
 
+    .tool-icon.dice {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.24), rgba(59, 130, 246, 0.16));
+      border: 1px solid rgba(139, 92, 246, 0.38);
+      color: #a78bfa;
+    }
+
     .tool-body {
       flex: 1;
       min-width: 0;
@@ -287,6 +293,26 @@
             <span class="tool-tag">Upgrade Tokens</span>
           </div>
           <p class="tool-desc">升級指示物隨機抽取器，不放回實體袋抽樣並自動儲存抽取紀錄。</p>
+        </div>
+        <span class="tool-arrow" aria-hidden="true">›</span>
+      </a>
+
+      <a class="tool-card" href="./dice.html">
+        <div class="tool-icon dice" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 12 12 22 3 12 12 2"></polygon>
+            <polyline points="12 2 8 12 12 16 16 12 12 2"></polyline>
+            <line x1="3" y1="12" x2="8" y2="12"></line>
+            <line x1="16" y1="12" x2="21" y2="12"></line>
+            <line x1="12" y1="16" x2="12" y2="22"></line>
+          </svg>
+        </div>
+        <div class="tool-body">
+          <div class="tool-title-row">
+            <h2 class="tool-title">骰子期望值計算器</h2>
+            <span class="tool-tag">Dice EV</span>
+          </div>
+          <p class="tool-desc">10面攻擊骰命中期望值、爆擊機率與攻擊妨害重骰試算。</p>
         </div>
         <span class="tool-arrow" aria-hidden="true">›</span>
       </a>
